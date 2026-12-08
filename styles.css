@@ -344,3 +344,141 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .city-row.search-row{color:var(--accent)}
 .city-empty{font-size:12.5px;color:var(--muted);padding:10px 6px}
 .sheet-hint{margin:0;font-size:11px;color:var(--muted);opacity:.75;min-height:1em}
+
+/* ---------- prayers: which city the times belong to ---------- */
+.prayer-meta{
+  margin:0;
+  font-size:10.5px;
+  color:var(--muted);
+  opacity:.75;
+  text-align:center;
+}
+
+/* ---------- wardrobe ---------- */
+.wardrobe-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wardrobe-list:empty{display:none}
+.cloth{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+}
+.cloth:last-child{border-bottom:0;padding-bottom:2px}
+.cloth-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.cloth-name{
+  font-size:13.5px;
+  font-weight:600;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.cloth-meta{font-size:11px;color:var(--muted)}
+.cloth-del{
+  width:26px;height:26px;
+  flex:none;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:none;
+  color:var(--muted);
+  padding:6px;
+  cursor:pointer;
+}
+.cloth-del:active{color:var(--danger);border-color:rgba(240,145,139,.35)}
+.wardrobe-empty{margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+.add-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:10px;
+  font:inherit;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--accent);
+  background:var(--accent-soft);
+  border:1px solid rgba(143,216,192,.3);
+  border-radius:999px;
+  padding:6px 13px;
+  cursor:pointer;
+}
+.add-btn svg{width:13px;height:13px;flex:none}
+.add-btn:active{background:rgba(143,216,192,.2)}
+
+/* ---------- cloth form ---------- */
+.sheet-panel{overflow-y:auto}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-label{font-size:11.5px;color:var(--muted);font-weight:600}
+.search.select{
+  appearance:none;
+  -webkit-appearance:none;
+  padding-left:34px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:14px 50%,19px 50%;
+  background-size:5px 5px,5px 5px;
+  background-repeat:no-repeat;
+}
+.warm-picker{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.warm-btn{
+  font:inherit;
+  font-size:10.5px;
+  padding:9px 1px;
+  border-radius:11px;
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  color:var(--muted);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.warm-btn.is-on{
+  color:var(--accent-ink);
+  background:var(--accent);
+  border-color:var(--accent);
+  font-weight:700;
+}
+.check{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.check input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+.sheet-actions{display:flex;gap:8px;margin-top:2px}
+.btn-primary{
+  flex:1;
+  font:inherit;
+  font-size:14px;
+  font-weight:700;
+  padding:12px;
+  border-radius:14px;
+  border:0;
+  background:var(--accent);
+  color:var(--accent-ink);
+  cursor:pointer;
+}
+.btn-ghost{
+  font:inherit;
+  font-size:13px;
+  padding:12px 18px;
+  border-radius:14px;
+  border:1px solid var(--line-strong);
+  background:none;
+  color:var(--muted);
+  cursor:pointer;
+}
+
+/* rain toggle in the cloth form */
+.toggle-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  align-self:flex-start;
+  font:inherit;
+  font-size:12.5px;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--surface-2);
+  color:var(--muted);
+  cursor:pointer;
+}
+.toggle-btn svg{width:15px;height:15px;flex:none}
+.toggle-btn.is-on{
+  color:#d3e8f5;
+  background:rgba(140,190,225,.14);
+  border-color:rgba(140,190,225,.4);
+}
