@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e13">
+<title>Routines — يومك</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+
+  <header class="topbar">
+    <button class="city-btn" id="cityBtn" type="button" aria-haspopup="dialog" aria-controls="citySheet">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      <span id="cityName">القاهرة</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="today">
+      <p class="today-greg" id="dateGreg">…</p>
+      <p class="today-hijri" id="dateHijri"></p>
+    </div>
+  </header>
+
+  <section class="card" id="weatherCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الجو</h2>
+      <span class="card-note" id="weatherNote"></span>
+    </div>
+    <div id="weatherBody" class="weather-body is-loading">
+      <div class="skel skel-temp"></div>
+      <div class="skel skel-line"></div>
+    </div>
+  </section>
+
+  <section class="card outfit-card" id="outfitCard">
+    <span class="outfit-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 4 4.5 6.5 6 10l1.6-.8V20h8.8V9.2l1.6.8L19.5 6.5 15 4a3 3 0 0 1-6 0Z"/></svg>
+    </span>
+    <p id="outfitText">بنشوف الجو الأول…</p>
+  </section>
+
+  <section class="card prayers-card" id="prayersCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الصلوات</h2>
+      <span class="card-note">الهيئة المصرية العامة للمساحة</span>
+    </div>
+    <div id="prayersBody" class="prayers-body is-loading">
+      <div class="skel skel-line"></div>
+      <div class="skel skel-grid"></div>
+    </div>
+  </section>
+
+  <section class="card" id="scheduleCard">
+    <div class="card-head">
+      <h2>جدول اليوم</h2>
+      <span class="badge">بيانات تجريبية</span>
+    </div>
+    <ul class="events" id="eventList"></ul>
+    <p class="card-foot">دي مواعيد مؤقتة للعرض بس. مكانها هييجي من الكالندر لما نوصّله.</p>
+  </section>
+
+  <footer class="foot">
+    <button class="ghost-btn" id="refreshBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+      تحديث
+    </button>
+    <span id="updatedAt"></span>
+  </footer>
+  <p class="sources">الطقس من Open-Meteo · المواقيت من Aladhan</p>
+</main>
+
+<div class="sheet" id="citySheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">اختار المدينة</h2>
+      <button class="icon-btn" id="sheetClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <input id="citySearch" class="search" type="search" inputmode="search" autocomplete="off"
+           placeholder="دوّر على مدينة…" aria-label="بحث عن مدينة">
+    <div class="city-list" id="cityList"></div>
+    <p class="sheet-hint" id="sheetHint"></p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
