@@ -1,6 +1,8 @@
-/* Routines — v1
+/* Routines — v2
  * One screen that answers "what does today look like".
  * Live data: Open-Meteo (weather), Aladhan (prayer times, Egyptian method).
+ * Prayer times are computed from the picked city's own coordinates, and the
+ * outfit line is built from the clothes he entered himself.
  * No build step, no dependencies: open index.html or serve the folder.
  */
 (function () {
@@ -9,40 +11,42 @@
   // ---------------------------------------------------------------------------
   // Config
   // ---------------------------------------------------------------------------
-  var STORE_CITY = 'routines.city.v1';
+  var STORE_CITY = 'routines.city.v2';
+  var STORE_WARDROBE = 'routines.wardrobe.v1';
   var PRAYER_METHOD = 5; // 5 = Egyptian General Authority of Survey (Aladhan)
 
-  // Egyptian cities: Arabic name + coordinates + timezone.
+  // Egyptian cities: Arabic name + coordinates + timezone + search aliases.
+  // Every city carries its own coordinates, so prayer times follow the city.
   var CITIES = [
-    { name: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
-    { name: 'الجيزة', lat: 30.0131, lon: 31.2089, tz: 'Africa/Cairo' },
-    { name: 'مدينة نصر', lat: 30.0511, lon: 31.3656, tz: 'Africa/Cairo' },
-    { name: 'القاهرة الجديدة', lat: 30.0086, lon: 31.4913, tz: 'Africa/Cairo' },
-    { name: '6 أكتوبر', lat: 29.9285, lon: 30.9188, tz: 'Africa/Cairo' },
-    { name: 'الشيخ زايد', lat: 30.0111, lon: 30.9764, tz: 'Africa/Cairo' },
-    { name: 'الإسكندرية', lat: 31.2001, lon: 29.9187, tz: 'Africa/Cairo' },
-    { name: 'المنصورة', lat: 31.0409, lon: 31.3785, tz: 'Africa/Cairo' },
-    { name: 'طنطا', lat: 30.7865, lon: 31.0004, tz: 'Africa/Cairo' },
-    { name: 'الزقازيق', lat: 30.5877, lon: 31.502, tz: 'Africa/Cairo' },
-    { name: 'بنها', lat: 30.4667, lon: 31.1833, tz: 'Africa/Cairo' },
-    { name: 'دمنهور', lat: 31.0341, lon: 30.4682, tz: 'Africa/Cairo' },
-    { name: 'كفر الشيخ', lat: 31.1117, lon: 30.9398, tz: 'Africa/Cairo' },
-    { name: 'شبين الكوم', lat: 30.5543, lon: 31.009, tz: 'Africa/Cairo' },
-    { name: 'دمياط', lat: 31.4165, lon: 31.8133, tz: 'Africa/Cairo' },
-    { name: 'الإسماعيلية', lat: 30.6043, lon: 32.2715, tz: 'Africa/Cairo' },
-    { name: 'بورسعيد', lat: 31.2653, lon: 32.3019, tz: 'Africa/Cairo' },
-    { name: 'السويس', lat: 29.9668, lon: 32.5498, tz: 'Africa/Cairo' },
-    { name: 'الفيوم', lat: 29.3084, lon: 30.8428, tz: 'Africa/Cairo' },
-    { name: 'بني سويف', lat: 29.0661, lon: 31.0994, tz: 'Africa/Cairo' },
-    { name: 'المنيا', lat: 28.1099, lon: 30.7503, tz: 'Africa/Cairo' },
-    { name: 'أسيوط', lat: 27.1809, lon: 31.1837, tz: 'Africa/Cairo' },
-    { name: 'سوهاج', lat: 26.5591, lon: 31.6957, tz: 'Africa/Cairo' },
-    { name: 'قنا', lat: 26.1551, lon: 32.716, tz: 'Africa/Cairo' },
-    { name: 'الأقصر', lat: 25.6872, lon: 32.6396, tz: 'Africa/Cairo' },
-    { name: 'أسوان', lat: 24.0889, lon: 32.8998, tz: 'Africa/Cairo' },
-    { name: 'الغردقة', lat: 27.2579, lon: 33.8116, tz: 'Africa/Cairo' },
-    { name: 'شرم الشيخ', lat: 27.9158, lon: 34.33, tz: 'Africa/Cairo' },
-    { name: 'مرسى مطروح', lat: 31.3543, lon: 27.2373, tz: 'Africa/Cairo' }
+    { name: 'القاهرة', en: 'Cairo', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo', alias: ['cairo', 'القاهره', 'مصر الجديدة'] },
+    { name: 'الجيزة', en: 'Giza', lat: 30.0131, lon: 31.2089, tz: 'Africa/Cairo', alias: ['giza', 'الجيزه'] },
+    { name: 'مدينة نصر', en: 'Nasr City', lat: 30.0511, lon: 31.3656, tz: 'Africa/Cairo', alias: ['nasr city', 'مدينه نصر'] },
+    { name: 'القاهرة الجديدة', en: 'New Cairo', lat: 30.0086, lon: 31.4913, tz: 'Africa/Cairo', alias: ['new cairo', 'التجمع', 'التجمع الخامس'] },
+    { name: '6 أكتوبر', en: '6th of October', lat: 29.9285, lon: 30.9188, tz: 'Africa/Cairo', alias: ['6 اكتوبر', '6th of october', 'october', 'ستة اكتوبر', 'السادس من اكتوبر'] },
+    { name: 'الشيخ زايد', en: 'Sheikh Zayed', lat: 30.0111, lon: 30.9764, tz: 'Africa/Cairo', alias: ['sheikh zayed', 'زايد'] },
+    { name: 'الإسكندرية', en: 'Alexandria', lat: 31.2001, lon: 29.9187, tz: 'Africa/Cairo', alias: ['alexandria', 'alex', 'اسكندرية', 'الاسكندرية'] },
+    { name: 'المنصورة', en: 'Mansoura', lat: 31.0409, lon: 31.3785, tz: 'Africa/Cairo', alias: ['mansoura', 'المنصوره'] },
+    { name: 'طنطا', en: 'Tanta', lat: 30.7865, lon: 31.0004, tz: 'Africa/Cairo', alias: ['tanta'] },
+    { name: 'الزقازيق', en: 'Zagazig', lat: 30.5877, lon: 31.502, tz: 'Africa/Cairo', alias: ['zagazig', 'الزقازيق'] },
+    { name: 'بنها', en: 'Banha', lat: 30.4667, lon: 31.1833, tz: 'Africa/Cairo', alias: ['banha'] },
+    { name: 'دمنهور', en: 'Damanhour', lat: 31.0341, lon: 30.4682, tz: 'Africa/Cairo', alias: ['damanhour', 'damanhur'] },
+    { name: 'كفر الشيخ', en: 'Kafr El Sheikh', lat: 31.1117, lon: 30.9398, tz: 'Africa/Cairo', alias: ['kafr el sheikh', 'كفرالشيخ'] },
+    { name: 'شبين الكوم', en: 'Shebin El Kom', lat: 30.5543, lon: 31.009, tz: 'Africa/Cairo', alias: ['shebin', 'شبين'] },
+    { name: 'دمياط', en: 'Damietta', lat: 31.4165, lon: 31.8133, tz: 'Africa/Cairo', alias: ['damietta'] },
+    { name: 'الإسماعيلية', en: 'Ismailia', lat: 30.6043, lon: 32.2715, tz: 'Africa/Cairo', alias: ['ismailia', 'الاسماعيليه'] },
+    { name: 'بورسعيد', en: 'Port Said', lat: 31.2653, lon: 32.3019, tz: 'Africa/Cairo', alias: ['port said', 'بور سعيد'] },
+    { name: 'السويس', en: 'Suez', lat: 29.9668, lon: 32.5498, tz: 'Africa/Cairo', alias: ['suez'] },
+    { name: 'الفيوم', en: 'Fayoum', lat: 29.3084, lon: 30.8428, tz: 'Africa/Cairo', alias: ['fayoum', 'fayyum'] },
+    { name: 'بني سويف', en: 'Beni Suef', lat: 29.0661, lon: 31.0994, tz: 'Africa/Cairo', alias: ['beni suef', 'بنى سويف'] },
+    { name: 'المنيا', en: 'Minya', lat: 28.1099, lon: 30.7503, tz: 'Africa/Cairo', alias: ['minya', 'el minya'] },
+    { name: 'أسيوط', en: 'Assiut', lat: 27.1809, lon: 31.1837, tz: 'Africa/Cairo', alias: ['assiut', 'asyut', 'اسيوط'] },
+    { name: 'سوهاج', en: 'Sohag', lat: 26.5591, lon: 31.6957, tz: 'Africa/Cairo', alias: ['sohag'] },
+    { name: 'قنا', en: 'Qena', lat: 26.1551, lon: 32.716, tz: 'Africa/Cairo', alias: ['qena'] },
+    { name: 'الأقصر', en: 'Luxor', lat: 25.6872, lon: 32.6396, tz: 'Africa/Cairo', alias: ['luxor', 'الاقصر'] },
+    { name: 'أسوان', en: 'Aswan', lat: 24.0889, lon: 32.8998, tz: 'Africa/Cairo', alias: ['aswan', 'اسوان'] },
+    { name: 'الغردقة', en: 'Hurghada', lat: 27.2579, lon: 33.8116, tz: 'Africa/Cairo', alias: ['hurghada', 'الغردقه'] },
+    { name: 'شرم الشيخ', en: 'Sharm El Sheikh', lat: 27.9158, lon: 34.33, tz: 'Africa/Cairo', alias: ['sharm', 'sharm el sheikh'] },
+    { name: 'مرسى مطروح', en: 'Marsa Matrouh', lat: 31.3543, lon: 27.2373, tz: 'Africa/Cairo', alias: ['matrouh', 'marsa matrouh'] }
   ];
 
   var PRAYERS = [
@@ -53,8 +57,27 @@
     ['Isha', 'العشاء']
   ];
 
-  // Placeholder schedule for v1. Swap this array for real calendar data later:
-  // same shape ({ start:'HH:MM', end:'HH:MM'|null, title, tag }).
+  // Clothes: what he can add, which slot each type fills, and how warm it is.
+  var TYPES = [
+    { id: 'tshirt', label: 'تيشيرت', slot: 'top' },
+    { id: 'shirt', label: 'قميص', slot: 'top' },
+    { id: 'sweat', label: 'سويت شيرت', slot: 'top' },
+    { id: 'hoodie', label: 'هودي', slot: 'outer' },
+    { id: 'jacket', label: 'جاكيت خفيف', slot: 'outer' },
+    { id: 'coat', label: 'بالطو / جاكيت تقيل', slot: 'outer' },
+    { id: 'pants', label: 'بنطلون', slot: 'bottom' },
+    { id: 'jeans', label: 'جينز', slot: 'bottom' },
+    { id: 'shorts', label: 'شورت', slot: 'bottom' },
+    { id: 'trainer', label: 'تريننج', slot: 'bottom' },
+    { id: 'shoes', label: 'كوتشي / جزمة', slot: 'shoes' },
+    { id: 'scarf', label: 'سكارف / كوفية', slot: 'extra' },
+    { id: 'cap', label: 'كاب / طاقية', slot: 'extra' }
+  ];
+
+  var WARMTH_LABELS = ['خفيف جدًا', 'خفيف', 'متوسط', 'دافي', 'تقيل'];
+
+  // Placeholder schedule for v1/v2. Swap this array for real calendar data
+  // later: same shape ({ start:'HH:MM', end:'HH:MM'|null, title, tag }).
   var DEMO_EVENTS = [
     { start: '07:00', end: '15:00', title: 'الشغل', tag: 'تجريبي' },
     { start: '17:00', end: '18:30', title: 'درس ماث', tag: 'تجريبي' },
@@ -74,6 +97,7 @@
     hasWeather: false,
     hasPrayers: false,
     updatedAt: null,
+    wardrobe: [],
     geoResults: null
   };
 
@@ -83,6 +107,7 @@
   function norm(s) {
     return String(s || '')
       .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[أإآٱ]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
@@ -93,6 +118,29 @@
 
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function apiDate(d) { return pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear(); }
+
+  // Wall clock inside the city's timezone, as a Date whose local fields are
+  // the city's own date and time. Prayer times belong to the city, not to the
+  // phone's timezone, so every "now" that meets a prayer time goes through here.
+  function cityNow(tz) {
+    tz = tz || 'Africa/Cairo';
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      }).formatToParts(new Date());
+      var o = {};
+      parts.forEach(function (p) { o[p.type] = p.value; });
+      return new Date(
+        Number(o.year), Number(o.month) - 1, Number(o.day),
+        Number(o.hour) % 24, Number(o.minute), Number(o.second)
+      );
+    } catch (e) {
+      return new Date();
+    }
+  }
 
   function hmToDate(hm, base) {
     var parts = String(hm).split(':');
@@ -108,14 +156,6 @@
     return (h % 12 || 12) + ':' + pad2(m) + ' ' + (h < 12 ? 'ص' : 'م');
   }
 
-  function plural(n, forms) {
-    if (n === 1) return forms[0];
-    if (n === 2) return forms[1];
-    if (n >= 3 && n <= 10) return forms[2];
-    return forms[3];
-  }
-
-  // Arabic counts: 1 -> ساعة, 2 -> ساعتين (no numeral), 3-10 -> ساعات, 11+ -> ساعة
   function unitText(n, forms) {
     if (n === 1) return forms[0];
     if (n === 2) return forms[1];
@@ -144,6 +184,19 @@
       var raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
+  }
+
+  function coordsText(city) {
+    return Number(city.lat).toFixed(4) + ', ' + Number(city.lon).toFixed(4);
+  }
+
+  function findCityByName(name) {
+    var n = norm(name);
+    if (!n) return null;
+    for (var i = 0; i < CITIES.length; i++) {
+      if (norm(CITIES[i].name) === n) return CITIES[i];
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------------------
@@ -180,17 +233,94 @@
     return hit ? { text: hit[0], icon: ICONS[hit[1]] } : { text: 'الجو متقلب', icon: ICONS.cloud };
   }
 
-  // Outfit rules: four temperature bands + rain. Generic wording on purpose;
-  // when his own wardrobe list exists, replace the strings with real pieces.
-  function outfitFor(tempC, rainy) {
-    var base;
-    if (tempC < 12) base = 'برد: جاكيت تقيل وحاجة تلف بيها رقبتك.';
-    else if (tempC < 18) base = 'بارد شوية: جاكيت خفيف أو هودي فوق التيشيرت.';
-    else if (tempC < 25) base = 'الجو معتدل: قميص أو تيشيرت وبنطلون عادي.';
-    else if (tempC < 31) base = 'دافي: هدوم قطنية خفيفة، من غير طبقات.';
-    else base = 'حر: هدوم خفيفة وفاتحة اللون، واشرب مية.';
-    if (rainy) base += ' وخد شمسية، في مطر متوقع.';
-    return base;
+  // ---------------------------------------------------------------------------
+  // Outfit: pick from his own clothes
+  // ---------------------------------------------------------------------------
+  function typeOf(id) {
+    for (var i = 0; i < TYPES.length; i++) { if (TYPES[i].id === id) return TYPES[i]; }
+    return null;
+  }
+  function typeLabel(id) {
+    var t = typeOf(id);
+    return t ? t.label : 'قطعة';
+  }
+  function slotOf(item) {
+    var t = typeOf(item.type);
+    return t ? t.slot : 'top';
+  }
+  function warmthLabel(w) {
+    var n = Math.min(5, Math.max(1, Math.round(Number(w) || 3)));
+    return WARMTH_LABELS[n - 1];
+  }
+
+  // How warm the day asks for, 1 (خفيف جدًا) to 5 (تقيل).
+  function targetWarmth(tempC, rainy) {
+    var t;
+    if (tempC >= 31) t = 1;
+    else if (tempC >= 27) t = 2;
+    else if (tempC >= 23) t = 2.5;
+    else if (tempC >= 19) t = 3;
+    else if (tempC >= 15) t = 3.5;
+    else if (tempC >= 11) t = 4;
+    else t = 5;
+    if (rainy && t < 4) t = Math.min(4, t + 0.5);
+    return t;
+  }
+
+  function dayIndex(d) {
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+
+  // Closest item(s) to the wanted warmth, then rotate by day so it is not the
+  // same piece every single day.
+  function pickFor(slot, want, d, opts) {
+    opts = opts || {};
+    var pool = state.wardrobe.filter(function (it) { return slotOf(it) === slot; });
+    if (opts.rainSafe) {
+      var dry = pool.filter(function (it) { return it.rain; });
+      if (dry.length) pool = dry;
+    }
+    if (!pool.length) return null;
+    var scored = pool.map(function (it) {
+      return { it: it, d: Math.abs((Number(it.warmth) || 3) - want) };
+    }).sort(function (a, b) { return a.d - b.d; });
+    var best = scored[0].d;
+    var near = scored.filter(function (s) { return s.d <= best + 0.75; });
+    var pick = near[dayIndex(d) % near.length];
+    return pick.it;
+  }
+
+  function outfitText(tempC, rainy, d) {
+    var w = state.wardrobe;
+    if (!w.length) {
+      return 'لسه مفيش هدوم مسجلة. ضيف اللي عندك في «هدومي» وهختارلك منه.';
+    }
+    var want = targetWarmth(tempC, rainy);
+    var wantOuter = want >= 3.5;
+    var outer = wantOuter ? pickFor('outer', want, d, { rainSafe: rainy }) : null;
+    var top = pickFor('top', outer ? Math.max(1, want - 2) : want, d);
+    var bottom = pickFor('bottom', Math.min(3, Math.max(1, want - 1)), d);
+    var shoes = pickFor('shoes', 2, d);
+    var extra = want >= 4 ? pickFor('extra', want, d) : null;
+
+    var parts = [];
+    if (top) parts.push(top.name);
+    if (bottom) parts.push(bottom.name);
+    if (outer) parts.push(outer.name);
+    if (shoes) parts.push(shoes.name);
+    if (extra) parts.push(extra.name);
+
+    if (!top || !bottom) {
+      var missing = [];
+      if (!top) missing.push('تيشيرت أو قميص');
+      if (!bottom) missing.push('بنطلون أو جينز');
+      return 'هدومك ناقصة: ضيف ' + missing.join(' و') + ' في «هدومي» وهختارلك على طول.';
+    }
+
+    var line = 'النهاردة: ' + parts.join(' + ') + '.';
+    if (rainy) line += ' وخد شمسية، في مطر متوقع.';
+    if (want >= 4 && !outer) line += ' الجو برد، ومفيش عندك جاكيت مسجل.';
+    return line;
   }
 
   // ---------------------------------------------------------------------------
@@ -203,7 +333,7 @@
       longitude: city.lon,
       current: 'temperature_2m,apparent_temperature,weather_code,is_day',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
-      timezone: 'auto',
+      timezone: city.tz || 'Africa/Cairo',
       forecast_days: '1'
     }).toString();
 
@@ -230,6 +360,8 @@
     });
   }
 
+  // Aladhan gets this city's own latitude/longitude, so every city returns its
+  // own times. No city name is sent, nothing can override the coordinates.
   function fetchPrayers(city, date) {
     var url = new URL('https://api.aladhan.com/v1/timings/' + apiDate(date));
     url.search = new URLSearchParams({
@@ -249,7 +381,7 @@
         return { key: p[0], label: p[1], hm: String(t[p[0]] || '').split(' ')[0] };
       });
       if (times.some(function (x) { return !/^\d{1,2}:\d{2}$/.test(x.hm); })) throw new Error('prayer times unreadable');
-      return { times: times, hijri: (j.data.date && j.data.date.hijri) || null };
+      return { times: times, hijri: (j.data.date && j.data.date.hijri) || null, forCity: city.name };
     });
   }
 
@@ -268,7 +400,7 @@
   // Rendering
   // ---------------------------------------------------------------------------
   function renderDates() {
-    var now = new Date();
+    var now = cityNow(state.city.tz);
     var greg = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     }).format(now);
@@ -310,7 +442,7 @@
         '</span>' + feelsChip +
       '</div>';
 
-    $('#outfitText').textContent = outfitFor(w.feels, w.rainy);
+    $('#outfitText').textContent = outfitText(w.feels, w.rainy, cityNow(state.city.tz));
   }
 
   function renderWeatherError() {
@@ -326,7 +458,7 @@
   }
 
   function renderPrayers() {
-    var now = new Date();
+    var now = cityNow(state.city.tz);
     var np = nextPrayer(state.prayers.times, now);
     state.nextKey = np.p.key;
     state.nextTomorrow = np.tomorrow;
@@ -346,7 +478,10 @@
             '<span class="p-time">' + fmtTime12(t.hm) + '</span>' +
           '</div>';
         }).join('') +
-      '</div>';
+      '</div>' +
+      '<p class="prayer-meta">' +
+        'محسوبة على إحداثيات ' + state.city.name + ' · <span class="num">' + coordsText(state.city) + '</span>' +
+      '</p>';
     renderHijri(state.prayers.hijri);
   }
 
@@ -375,7 +510,45 @@
   function renderUpdated() {
     var el = $('#updatedAt');
     if (!state.updatedAt) { el.textContent = ''; return; }
-    el.textContent = 'آخر تحديث ' + fmtTime12(pad2(state.updatedAt.getHours()) + ':' + pad2(state.updatedAt.getMinutes()));
+    var t = state.updatedAt;
+    el.textContent = 'آخر تحديث ' + fmtTime12(pad2(t.getHours()) + ':' + pad2(t.getMinutes()));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wardrobe rendering
+  // ---------------------------------------------------------------------------
+  function renderWardrobe() {
+    var listEl2 = $('#wardrobeList');
+    var countEl = $('#wardrobeCount');
+    var w = state.wardrobe;
+    countEl.textContent = w.length ? w.length + ' قطعة' : '';
+    if (!w.length) {
+      listEl2.innerHTML = '<p class="wardrobe-empty">لسه مفيش حاجة. ضيف اللي عندك مرة واحدة، وبعد كده اقتراح اللبس هيجي منه.</p>';
+      return;
+    }
+    listEl2.innerHTML = w.map(function (it) {
+      return '<li class="cloth" data-id="' + it.id + '">' +
+        '<span class="cloth-main">' +
+          '<span class="cloth-name">' + escapeHtml(it.name) + '</span>' +
+          '<span class="cloth-meta">' + typeLabel(it.type) + ' · ' + warmthLabel(it.warmth) + (it.rain ? ' · للمطر' : '') + '</span>' +
+        '</span>' +
+        '<button class="cloth-del" type="button" data-del="' + it.id + '" aria-label="امسح">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+        '</button>' +
+      '</li>';
+    }).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function refreshOutfit() {
+    if (state.weather) {
+      $('#outfitText').textContent = outfitText(state.weather.feels, state.weather.rainy, cityNow(state.city.tz));
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -394,7 +567,7 @@
 
   function loadAll() {
     var city = state.city;
-    var today = new Date();
+    var today = cityNow(city.tz);
     state.day = dayKey(today);
     $('#cityName').textContent = city.name;
     renderDates();
@@ -439,23 +612,32 @@
 
   function cityRow(city, sub, current) {
     return '<button class="city-row' + (current ? ' is-current' : '') + '" type="button" data-name="' +
-      city.name.replace(/"/g, '&quot;') + '" data-lat="' + city.lat + '" data-lon="' + city.lon +
+      escapeHtml(city.name) + '" data-lat="' + city.lat + '" data-lon="' + city.lon +
       '" data-tz="' + (city.tz || 'Africa/Cairo') + '">' +
-      '<span class="name">' + city.name + '</span>' +
-      (sub ? '<span class="sub">' + sub + '</span>' : '') +
+      '<span class="name">' + escapeHtml(city.name) + '</span>' +
+      (sub ? '<span class="sub">' + escapeHtml(sub) + '</span>' : '') +
     '</button>';
+  }
+
+  function cityMatches(c, q) {
+    if (!q) return true;
+    var hay = [norm(c.name), norm(c.en)].concat((c.alias || []).map(norm));
+    for (var i = 0; i < hay.length; i++) {
+      if (hay[i] && hay[i].indexOf(q) !== -1) return true;
+    }
+    return false;
   }
 
   function renderCityList(query) {
     var q = norm(query);
-    var matches = CITIES.filter(function (c) { return !q || norm(c.name).indexOf(q) !== -1; });
+    var matches = CITIES.filter(function (c) { return cityMatches(c, q); });
     var html = matches.map(function (c) {
-      return cityRow(c, '', state.city && c.name === state.city.name);
+      return cityRow(c, coordsText(c), state.city && norm(c.name) === norm(state.city.name));
     }).join('');
 
     if (q) {
       html += '<button class="city-row search-row" type="button" id="searchRemote">' +
-        '<span class="name">دوّر على «' + query.trim() + '»</span><span class="sub">بحث على النت</span></button>';
+        '<span class="name">دوّر على «' + escapeHtml(query.trim()) + '»</span><span class="sub">بحث على النت</span></button>';
     }
     if (!html) html = '<p class="city-empty">مفيش نتايج. جرّب اسم تاني.</p>';
     listEl.innerHTML = html;
@@ -465,26 +647,50 @@
     if (remote) remote.addEventListener('click', function () { geocode(query.trim()); });
   }
 
+  // Search the public geocoder in Arabic and English, keep Egypt only, and put
+  // the closest name match first so the picked city is the one he meant.
   function geocode(q) {
     if (!q) return;
     hintEl.textContent = 'ببدوّر…';
-    var url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    url.search = new URLSearchParams({ name: q, count: '10', language: 'ar', format: 'json' }).toString();
+    var urls = ['ar', 'en'].map(function (lang) {
+      var url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      url.search = new URLSearchParams({ name: q, count: '10', language: lang, format: 'json' }).toString();
+      return fetch(url, { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('geocode HTTP ' + res.status);
+        return res.json();
+      }).catch(function () { return { results: [] }; });
+    });
 
-    fetch(url, { cache: 'no-store' }).then(function (res) {
-      if (!res.ok) throw new Error('geocode HTTP ' + res.status);
-      return res.json();
-    }).then(function (j) {
-      var found = (j.results || []).filter(function (r) { return r.country_code === 'EG'; });
+    Promise.all(urls).then(function (all) {
+      var seen = {};
+      var found = [];
+      all.forEach(function (j) {
+        (j.results || []).forEach(function (r) {
+          if (r.country_code !== 'EG') return;
+          var key = Math.round(r.latitude * 100) + ',' + Math.round(r.longitude * 100);
+          if (seen[key]) return;
+          seen[key] = true;
+          found.push(r);
+        });
+      });
+
       if (!found.length) {
         hintEl.textContent = 'مش لاقي مدينة مصرية بالاسم ده. جرّب تكتبها بالإنجليزي (مثال: Mansoura).';
         return;
       }
-      listEl.innerHTML = found.slice(0, 5).map(function (r) {
+
+      var nq = norm(q);
+      found.sort(function (a, b) {
+        var sa = norm(a.name) === nq ? 0 : (norm(a.name).indexOf(nq) === 0 ? 1 : 2);
+        var sb = norm(b.name) === nq ? 0 : (norm(b.name).indexOf(nq) === 0 ? 1 : 2);
+        return sa - sb;
+      });
+
+      listEl.innerHTML = found.slice(0, 6).map(function (r) {
         var city = { name: r.name, lat: r.latitude, lon: r.longitude, tz: r.timezone || 'Africa/Cairo' };
-        return cityRow(city, r.admin1 || 'مصر', false);
+        return cityRow(city, (r.admin1 ? r.admin1 + ' · ' : '') + coordsText(city), false);
       }).join('');
-      hintEl.textContent = 'دوّرنا على النت. اختار المدينة الصح.';
+      hintEl.textContent = 'دوّرنا على النت. اختار المدينة الصح، والمواقيت هتتحسب على إحداثياتها.';
     }).catch(function (err) {
       console.error('geocode failed:', err);
       hintEl.textContent = 'البحث على النت مش شغال دلوقتي. اختار من اللستة.';
@@ -500,7 +706,10 @@
   function closeSheet() { sheet.hidden = true; }
 
   function pickCity(name, lat, lon, tz) {
-    state.city = { name: name, lat: Number(lat), lon: Number(lon), tz: tz || 'Africa/Cairo' };
+    var known = findCityByName(name);
+    state.city = known
+      ? { name: known.name, lat: known.lat, lon: known.lon, tz: known.tz }
+      : { name: name, lat: Number(lat), lon: Number(lon), tz: tz || 'Africa/Cairo' };
     store(STORE_CITY, state.city);
     state.hasWeather = false;
     state.hasPrayers = false;
@@ -516,6 +725,75 @@
     var row = e.target.closest('.city-row');
     if (!row || row.id === 'searchRemote') return;
     pickCity(row.dataset.name, row.dataset.lat, row.dataset.lon, row.dataset.tz);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Wardrobe sheet + items
+  // ---------------------------------------------------------------------------
+  var wSheet = $('#clothSheet');
+  var wName = $('#clothName');
+  var wType = $('#clothType');
+  var wRain = $('#clothRain');
+  var wWarmth = 3;
+
+  function renderWarmthPicker() {
+    $('#warmthPicker').innerHTML = WARMTH_LABELS.map(function (lab, i) {
+      var n = i + 1;
+      return '<button class="warm-btn' + (n === wWarmth ? ' is-on' : '') + '" type="button" data-warmth="' + n + '">' + lab + '</button>';
+    }).join('');
+  }
+
+  function setRain(on) {
+    wRain.classList.toggle('is-on', !!on);
+    wRain.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function openClothSheet() {
+    wSheet.hidden = false;
+    wName.value = '';
+    wType.value = TYPES[0].id;
+    setRain(false);
+    wWarmth = 3;
+    renderWarmthPicker();
+    setTimeout(function () { wName.focus(); }, 60);
+  }
+  function closeClothSheet() { wSheet.hidden = true; }
+
+  function saveCloth() {
+    var name = wName.value.trim();
+    if (!name) { wName.focus(); return; }
+    state.wardrobe.push({
+      id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name,
+      type: wType.value,
+      warmth: wWarmth,
+      rain: wRain.classList.contains('is-on')
+    });
+    store(STORE_WARDROBE, state.wardrobe);
+    renderWardrobe();
+    refreshOutfit();
+    closeClothSheet();
+  }
+
+  $('#addCloth').addEventListener('click', openClothSheet);
+  $('#clothClose').addEventListener('click', closeClothSheet);
+  $('#clothCancel').addEventListener('click', closeClothSheet);
+  $('#clothSave').addEventListener('click', saveCloth);
+  wRain.addEventListener('click', function () { setRain(!wRain.classList.contains('is-on')); });
+  wSheet.addEventListener('click', function (e) { if (e.target === wSheet) closeClothSheet(); });
+  $('#warmthPicker').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-warmth]');
+    if (!b) return;
+    wWarmth = Number(b.dataset.warmth);
+    renderWarmthPicker();
+  });
+  $('#wardrobeList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    state.wardrobe = state.wardrobe.filter(function (it) { return it.id !== btn.dataset.del; });
+    store(STORE_WARDROBE, state.wardrobe);
+    renderWardrobe();
+    refreshOutfit();
   });
 
   // ---------------------------------------------------------------------------
@@ -535,7 +813,7 @@
     if (what === 'prayers') {
       state.hasPrayers = false;
       $('#prayersBody').innerHTML = '<div class="skel skel-line"></div><div class="skel skel-grid"></div>';
-      fetchPrayers(state.city, new Date()).then(function (p) {
+      fetchPrayers(state.city, cityNow(state.city.tz)).then(function (p) {
         state.prayers = p; state.hasPrayers = true; renderPrayers();
       }).catch(function (err) { console.error('prayer retry failed:', err); renderPrayersError(); });
     }
@@ -548,7 +826,7 @@
   });
 
   setInterval(function () {
-    var now = new Date();
+    var now = cityNow(state.city.tz);
     if (dayKey(now) !== state.day) { loadAll(); return; }
     if (!state.prayers) return;
     var np = nextPrayer(state.prayers.times, now);
@@ -569,8 +847,20 @@
   // Boot
   // ---------------------------------------------------------------------------
   var saved = read(STORE_CITY);
-  if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number' && saved.name) {
-    state.city = saved;
+  if (saved && saved.name) {
+    var known = findCityByName(saved.name);
+    if (known) {
+      state.city = { name: known.name, lat: known.lat, lon: known.lon, tz: known.tz };
+    } else if (typeof saved.lat === 'number' && typeof saved.lon === 'number') {
+      state.city = { name: saved.name, lat: saved.lat, lon: saved.lon, tz: saved.tz || 'Africa/Cairo' };
+    }
   }
+
+  var savedWardrobe = read(STORE_WARDROBE);
+  if (Array.isArray(savedWardrobe)) {
+    state.wardrobe = savedWardrobe.filter(function (it) { return it && it.name && it.type; });
+  }
+
+  renderWardrobe();
   loadAll();
 })();
