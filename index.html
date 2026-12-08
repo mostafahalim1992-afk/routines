@@ -7,7 +7,7 @@
 <title>Routines — يومك</title>
 <link rel="icon" href="data:,">
 <meta property="og:title" content="Routines – Personal Daily Dashboard">
-<meta property="og:description" content="A small app I built for my own morning routine. Weather and prayer times for Egyptian cities, in Arabic. An early version, with more updates coming.">
+<meta property="og:description" content="A small app I built for my own morning routine. Weather, prayer times for Egyptian cities, and an outfit picked from my own clothes, in Arabic. An early version, with more updates coming.">
 <meta property="og:image" content="https://mostafahalim1992-afk.github.io/routines/IMG-20261208-WA0026.jpg">
 <meta property="og:url" content="https://mostafahalim1992-afk.github.io/routines/">
 <meta property="og:type" content="website">
@@ -58,6 +58,18 @@
     </div>
   </section>
 
+  <section class="card" id="wardrobeCard">
+    <div class="card-head">
+      <h2>هدومي</h2>
+      <span class="card-note" id="wardrobeCount"></span>
+    </div>
+    <ul class="wardrobe-list" id="wardrobeList"></ul>
+    <button class="add-btn" id="addCloth" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      ضيف قطعة
+    </button>
+  </section>
+
   <section class="card" id="scheduleCard">
     <div class="card-head">
       <h2>جدول اليوم</h2>
@@ -89,6 +101,51 @@
            placeholder="دوّر على مدينة…" aria-label="بحث عن مدينة">
     <div class="city-list" id="cityList"></div>
     <p class="sheet-hint" id="sheetHint"></p>
+  </div>
+</div>
+
+<div class="sheet" id="clothSheet" role="dialog" aria-modal="true" aria-labelledby="clothTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="clothTitle">ضيف قطعة</h2>
+      <button class="icon-btn" id="clothClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="field">
+      <span class="field-label">اسم القطعة</span>
+      <input id="clothName" class="search" type="text" autocomplete="off" placeholder="مثال: تيشيرت قطن أبيض">
+    </label>
+    <label class="field">
+      <span class="field-label">النوع</span>
+      <select id="clothType" class="search select">
+        <option value="tshirt">تيشيرت</option>
+        <option value="shirt">قميص</option>
+        <option value="sweat">سويت شيرت</option>
+        <option value="hoodie">هودي</option>
+        <option value="jacket">جاكيت خفيف</option>
+        <option value="coat">بالطو / جاكيت تقيل</option>
+        <option value="pants">بنطلون</option>
+        <option value="jeans">جينز</option>
+        <option value="shorts">شورت</option>
+        <option value="trainer">تريننج</option>
+        <option value="shoes">كوتشي / جزمة</option>
+        <option value="scarf">سكارف / كوفية</option>
+        <option value="cap">كاب / طاقية</option>
+      </select>
+    </label>
+    <div class="field">
+      <span class="field-label">قد إيه دافي؟</span>
+      <div class="warm-picker" id="warmthPicker"></div>
+    </div>
+    <button class="toggle-btn" id="clothRain" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14h10a3.6 3.6 0 0 0 .2-7.2A5 5 0 0 0 7.3 8 3 3 0 0 0 7 14Z"/><path d="M9 17l-1 3.2M13 17l-1 3.2M17 17l-1 3.2"/></svg>
+      بتنفع في المطر
+    </button>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="clothSave" type="button">حفظ</button>
+      <button class="btn-ghost" id="clothCancel" type="button">إلغاء</button>
+    </div>
   </div>
 </div>
 
