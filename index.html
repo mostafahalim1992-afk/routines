@@ -29,6 +29,8 @@
     </div>
   </header>
 
+  <p class="geo-note" id="geoNote" hidden></p>
+
   <section class="card" id="weatherCard" aria-live="polite">
     <div class="card-head">
       <h2>الجو</h2>
@@ -56,6 +58,33 @@
       <div class="skel skel-line"></div>
       <div class="skel skel-grid"></div>
     </div>
+  </section>
+
+  <section class="card qibla-card" id="qiblaCard">
+    <div class="card-head">
+      <h2>القبلة</h2>
+      <span class="card-note" id="qiblaNote"></span>
+    </div>
+    <div class="qibla-body">
+      <div class="qibla-compass" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="51" class="q-ring"/>
+          <path d="M60 9v7M60 104v7M9 60h7M104 60h7" class="q-tick"/>
+          <text x="60" y="24" class="q-n">N</text>
+          <g id="qiblaNeedle" transform="rotate(0 60 60)">
+            <path d="M60 24 68 62 60 56 52 62Z" class="q-needle"/>
+            <path d="M60 96 52 58 60 64 68 58Z" class="q-tail"/>
+          </g>
+          <circle cx="60" cy="60" r="3.2" class="q-pin"/>
+        </svg>
+      </div>
+      <div class="qibla-info">
+        <p class="qibla-deg" id="qiblaDeg">…</p>
+        <p class="qibla-sub" id="qiblaSub"></p>
+      </div>
+    </div>
+    <p class="qibla-hint" id="qiblaHint"></p>
+    <button class="add-btn" id="compassBtn" type="button">فعّل البوصلة</button>
   </section>
 
   <section class="card" id="wardrobeCard">
