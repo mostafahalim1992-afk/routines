@@ -31,6 +31,14 @@
 
   <p class="geo-note" id="geoNote" hidden></p>
 
+  <section class="card account-card" id="accountCard" hidden>
+    <div class="card-head">
+      <h2>الحساب</h2>
+      <span class="card-note" id="accountNote"></span>
+    </div>
+    <div class="account-body" id="accountBody"></div>
+  </section>
+
   <section class="card" id="weatherCard" aria-live="polite">
     <div class="card-head">
       <h2>الجو</h2>
@@ -178,6 +186,9 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
