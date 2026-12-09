@@ -13,7 +13,11 @@
   // ---------------------------------------------------------------------------
   var STORE_CITY = 'routines.city.v2';
   var STORE_WARDROBE = 'routines.wardrobe.v1';
+  var STORE_MODE = 'routines.mode.v1'; // 'gps' = follow the device, 'manual' = a city he picked
   var PRAYER_METHOD = 5; // 5 = Egyptian General Authority of Survey (Aladhan)
+  var QIBLA_LAT = 21.4225; // the Kaaba
+  var QIBLA_LON = 39.8262;
+  var MOVE_METERS = 1200;  // a jump this big means he is somewhere else now
 
   // Egyptian cities: Arabic name + coordinates + timezone + search aliases.
   // Every city carries its own coordinates, so prayer times follow the city.
@@ -98,7 +102,13 @@
     hasPrayers: false,
     updatedAt: null,
     wardrobe: [],
-    geoResults: null
+    geoResults: null,
+    mode: 'gps',
+    gps: 'idle',      // idle | asking | ok | denied | unsupported | timeout
+    heading: null,    // compass heading in degrees, null when the device has none
+    compassOn: false,
+    qibla: null,
+    fixAt: null
   };
 
   function $(sel) { return document.querySelector(sel); }
@@ -197,6 +207,52 @@
       if (norm(CITIES[i].name) === n) return CITIES[i];
     }
     return null;
+  }
+
+  // Distance in metres between two points on the earth.
+  function distanceMeters(lat1, lon1, lat2, lon2) {
+    var R = 6371000;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  // The closest built-in city, when the fix is close enough to name it.
+  function nearestCity(lat, lon) {
+    var best = null;
+    CITIES.forEach(function (c) {
+      var d = distanceMeters(lat, lon, c.lat, c.lon);
+      if (!best || d < best.d) best = { city: c, d: d };
+    });
+    return best && best.d <= 25000 ? best.city : null;
+  }
+
+  // Degrees clockwise from true north towards the Kaaba.
+  function qiblaBearing(lat, lon) {
+    var phiK = QIBLA_LAT * Math.PI / 180;
+    var lamK = QIBLA_LON * Math.PI / 180;
+    var phi = lat * Math.PI / 180;
+    var lam = lon * Math.PI / 180;
+    var dL = lamK - lam;
+    var y = Math.sin(dL);
+    var x = Math.cos(phi) * Math.tan(phiK) - Math.sin(phi) * Math.cos(dL);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  // A friendly name for a fix that is not near a city in the list.
+  function labelForFix(lat, lon, cb) {
+    var url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+      lat + '&longitude=' + lon + '&localityLanguage=ar';
+    fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('rev ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var name = j.city || j.locality || j.principalSubdivision || '';
+      if (name) cb(name);
+    }).catch(function () { /* keep the coordinates */ });
   }
 
   // ---------------------------------------------------------------------------
@@ -333,7 +389,7 @@
       longitude: city.lon,
       current: 'temperature_2m,apparent_temperature,weather_code,is_day',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
-      timezone: city.tz || 'Africa/Cairo',
+      timezone: city.tz || 'auto',
       forecast_days: '1'
     }).toString();
 
@@ -363,13 +419,14 @@
   // Aladhan gets this city's own latitude/longitude, so every city returns its
   // own times. No city name is sent, nothing can override the coordinates.
   function fetchPrayers(city, date) {
-    var url = new URL('https://api.aladhan.com/v1/timings/' + apiDate(date));
-    url.search = new URLSearchParams({
+    var params = {
       latitude: city.lat,
       longitude: city.lon,
-      method: String(PRAYER_METHOD),
-      timezonestring: city.tz || 'Africa/Cairo'
-    }).toString();
+      method: String(PRAYER_METHOD)
+    };
+    if (city.tz) params.timezonestring = city.tz;
+    var url = new URL('https://api.aladhan.com/v1/timings/' + apiDate(date));
+    url.search = new URLSearchParams(params).toString();
 
     return fetch(url, { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('prayer HTTP ' + res.status);
@@ -381,7 +438,8 @@
         return { key: p[0], label: p[1], hm: String(t[p[0]] || '').split(' ')[0] };
       });
       if (times.some(function (x) { return !/^\d{1,2}:\d{2}$/.test(x.hm); })) throw new Error('prayer times unreadable');
-      return { times: times, hijri: (j.data.date && j.data.date.hijri) || null, forCity: city.name };
+      var tz = (j.data.meta && j.data.meta.timezone) || city.tz || 'Africa/Cairo';
+      return { times: times, hijri: (j.data.date && j.data.date.hijri) || null, tz: tz, forCity: city.name };
     });
   }
 
@@ -568,6 +626,7 @@
   function loadAll() {
     var city = state.city;
     var today = cityNow(city.tz);
+    renderQibla();
     state.day = dayKey(today);
     $('#cityName').textContent = city.name;
     renderDates();
@@ -589,6 +648,8 @@
       if (out[1].status === 'fulfilled') {
         state.prayers = out[1].value;
         state.hasPrayers = true;
+        if (out[1].value.tz) state.city.tz = out[1].value.tz;
+        renderDates();
         renderPrayers();
       } else {
         console.error('prayers failed:', out[1].reason);
@@ -631,8 +692,17 @@
   function renderCityList(query) {
     var q = norm(query);
     var matches = CITIES.filter(function (c) { return cityMatches(c, q); });
-    var html = matches.map(function (c) {
-      return cityRow(c, coordsText(c), state.city && norm(c.name) === norm(state.city.name));
+    var html = '';
+    if (!q) {
+      var sub = state.gps === 'ok' ? 'بيتحدّث لوحده مع حركتك'
+        : state.gps === 'denied' ? 'المتصفح رافض الموقع'
+        : 'بنطلب إذن الموقع من المتصفح';
+      html += '<button class="city-row geo-row' + (state.mode === 'gps' ? ' is-current' : '') +
+        '" type="button" id="useMyLocation">' +
+        '<span class="name">موقعي الحالي</span><span class="sub">' + sub + '</span></button>';
+    }
+    html += matches.map(function (c) {
+      return cityRow(c, coordsText(c), state.mode === 'manual' && state.city && norm(c.name) === norm(state.city.name));
     }).join('');
 
     if (q) {
@@ -645,6 +715,8 @@
 
     var remote = $('#searchRemote');
     if (remote) remote.addEventListener('click', function () { geocode(query.trim()); });
+    var mine = $('#useMyLocation');
+    if (mine) mine.addEventListener('click', function () { followMyLocation(); });
   }
 
   // Search the public geocoder in Arabic and English, keep Egypt only, and put
@@ -706,6 +778,9 @@
   function closeSheet() { sheet.hidden = true; }
 
   function pickCity(name, lat, lon, tz) {
+    if (!name || !isFinite(Number(lat)) || !isFinite(Number(lon))) return;
+    state.mode = 'manual';
+    store(STORE_MODE, 'manual');
     var known = findCityByName(name);
     state.city = known
       ? { name: known.name, lat: known.lat, lon: known.lon, tz: known.tz }
@@ -714,6 +789,8 @@
     state.hasWeather = false;
     state.hasPrayers = false;
     closeSheet();
+    geoNote('بنستخدم ' + state.city.name + ' لأنك اخترتها بإيدك');
+    renderQibla();
     loadAll();
   }
 
@@ -723,7 +800,8 @@
   search.addEventListener('input', function () { renderCityList(search.value); });
   listEl.addEventListener('click', function (e) {
     var row = e.target.closest('.city-row');
-    if (!row || row.id === 'searchRemote') return;
+    if (!row || row.id === 'searchRemote' || row.id === 'useMyLocation') return;
+    if (!row.dataset.name) return;
     pickCity(row.dataset.name, row.dataset.lat, row.dataset.lon, row.dataset.tz);
   });
 
@@ -797,6 +875,183 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Where he is: the device location drives weather, prayers and the qibla
+  // ---------------------------------------------------------------------------
+  var watchId = null;
+  var geoNoteEl = $('#geoNote');
+
+  function geoNote(text, kind) {
+    if (!geoNoteEl) return;
+    geoNoteEl.textContent = text || '';
+    geoNoteEl.className = 'geo-note' + (kind ? ' ' + kind : '');
+    geoNoteEl.hidden = !text;
+  }
+
+  function renderQibla() {
+    var b = qiblaBearing(state.city.lat, state.city.lon);
+    state.qibla = b;
+    var km = distanceMeters(state.city.lat, state.city.lon, QIBLA_LAT, QIBLA_LON) / 1000;
+    var degEl = $('#qiblaDeg');
+    if (degEl) degEl.innerHTML = '<span class="num">' + Math.round(b) + '&deg;</span> من الشمال';
+    var subEl = $('#qiblaSub');
+    if (subEl) subEl.textContent = 'من ' + state.city.name + ' · المسافة للكعبة ' + Math.round(km) + ' كم';
+    var needle = document.getElementById('qiblaNeedle');
+    if (needle) {
+      var rot = state.heading === null ? b : (b - state.heading);
+      needle.setAttribute('transform', 'rotate(' + rot.toFixed(1) + ' 60 60)');
+    }
+    var hint = $('#qiblaHint');
+    if (hint) {
+      hint.textContent = state.heading === null
+        ? 'السهم بيشاور على القبلة من الشمال. لو فعّلت البوصلة، لفّ الموبايل لحد ما السهم يطلع لفوق.'
+        : 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(state.heading) + '° من الشمال.';
+    }
+    var btn = $('#compassBtn');
+    if (btn && state.compassOn) btn.textContent = 'البوصلة شغالة';
+  }
+
+  function onFix(pos) {
+    var lat = Number(pos.coords.latitude);
+    var lon = Number(pos.coords.longitude);
+    var acc = Math.round(pos.coords.accuracy || 0);
+    var moved = state.fixAt ? distanceMeters(state.city.lat, state.city.lon, lat, lon) : Infinity;
+    var first = !state.fixAt;
+    state.fixAt = new Date();
+    state.gps = 'ok';
+
+    if (state.mode !== 'gps') {
+      geoNote('موقعك متسجل · دقة ' + acc + ' م', 'ok');
+      renderQibla();
+      return;
+    }
+
+    var known = nearestCity(lat, lon);
+    var name = known ? known.name : 'موقعك الحالي';
+    var labelChanged = name !== state.city.name;
+
+    if (!first && moved < MOVE_METERS && !labelChanged) {
+      geoNote('موقعك متسجل · دقة ' + acc + ' م', 'ok');
+      renderQibla();
+      return;
+    }
+
+    state.city = { name: name, lat: lat, lon: lon, tz: known ? known.tz : null };
+    $('#cityName').textContent = name;
+    geoNote(first ? 'بنستخدم موقعك دلوقتي' : 'موقعك اتغير، بنحدّث الجو والمواقيت', 'ok');
+    if (!known) {
+      labelForFix(lat, lon, function (nm) {
+        if (state.mode !== 'gps' || !nm || nm === state.city.name) return;
+        state.city.name = nm;
+        $('#cityName').textContent = nm;
+        renderQibla();
+        if (state.prayers) renderPrayers();
+      });
+    }
+    state.hasWeather = false;
+    state.hasPrayers = false;
+    renderQibla();
+    loadAll();
+  }
+
+  function onFixError(err) {
+    var where = (state.city && state.city.name) || 'القاهرة';
+    if (err && err.code === 1) {
+      state.gps = 'denied';
+      geoNote('المتصفح رافض الموقع، بنستخدم ' + where + ' · دوس على اسم المدينة عشان تختارها بإيدك', 'warn');
+    } else if (err && err.code === 3) {
+      state.gps = 'timeout';
+      geoNote('بياخد وقت في تحديد الموقع، بنستخدم ' + where, 'warn');
+    } else {
+      state.gps = 'timeout';
+      geoNote('مش لاقي موقعك دلوقتي، بنستخدم ' + where, 'warn');
+    }
+    renderQibla();
+  }
+
+  function askPosition(force) {
+    if (!navigator.geolocation) {
+      state.gps = 'unsupported';
+      geoNote('المتصفح ده مش بيدعم تحديد الموقع، اختار المدينة بإيدك', 'warn');
+      return;
+    }
+    if (state.gps === 'idle') {
+      state.gps = 'asking';
+      geoNote('بنحدد موقعك…');
+    }
+    try {
+      if (!watchId) {
+        watchId = navigator.geolocation.watchPosition(onFix, onFixError, {
+          enableHighAccuracy: true, maximumAge: 30000, timeout: 25000
+        });
+      } else if (force) {
+        navigator.geolocation.getCurrentPosition(onFix, onFixError, {
+          enableHighAccuracy: true, maximumAge: 0, timeout: 25000
+        });
+      }
+    } catch (e) {
+      onFixError({ code: 2 });
+    }
+  }
+
+  function followMyLocation() {
+    state.mode = 'gps';
+    store(STORE_MODE, 'gps');
+    closeSheet();
+    geoNote('بنحدد موقعك…');
+    askPosition(true);
+  }
+
+  function onOrient(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;
+    } else if (typeof e.alpha === 'number' && !isNaN(e.alpha) && (e.absolute || state.compassOn)) {
+      h = (360 - e.alpha) % 360;
+    }
+    if (h === null) return;
+    state.heading = h;
+    var needle = document.getElementById('qiblaNeedle');
+    if (needle && state.qibla !== null) {
+      needle.setAttribute('transform', 'rotate(' + (state.qibla - h).toFixed(1) + ' 60 60)');
+    }
+    var hint = $('#qiblaHint');
+    if (hint) hint.textContent = 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(h) + '° من الشمال.';
+  }
+
+  function enableCompass() {
+    var btn = $('#compassBtn');
+    function start() {
+      state.compassOn = true;
+      window.addEventListener('deviceorientationabsolute', onOrient, true);
+      window.addEventListener('deviceorientation', onOrient, true);
+      if (btn) btn.textContent = 'البوصلة شغالة';
+      renderQibla();
+    }
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === 'granted') start();
+        else if (btn) btn.textContent = 'الإذن مرفوض، استخدم الزاوية من الشمال';
+      }).catch(function () {
+        if (btn) btn.textContent = 'مش قادر أفعّل البوصلة، استخدم الزاوية من الشمال';
+      });
+    } else if (typeof DeviceOrientationEvent !== 'undefined') {
+      start();
+    } else if (btn) {
+      btn.textContent = 'مفيش بوصلة على الجهاز ده';
+    }
+  }
+
+  if ($('#compassBtn')) $('#compassBtn').addEventListener('click', enableCompass);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (state.mode === 'gps') askPosition(true);
+    else loadAll();
+  });
+  window.addEventListener('online', function () { loadAll(); });
+
+  // ---------------------------------------------------------------------------
   // Retry buttons + ticker
   // ---------------------------------------------------------------------------
   document.addEventListener('click', function (e) {
@@ -846,6 +1101,7 @@
   // ---------------------------------------------------------------------------
   // Boot
   // ---------------------------------------------------------------------------
+  var savedMode = read(STORE_MODE);
   var saved = read(STORE_CITY);
   if (saved && saved.name) {
     var known = findCityByName(saved.name);
@@ -855,6 +1111,7 @@
       state.city = { name: saved.name, lat: saved.lat, lon: saved.lon, tz: saved.tz || 'Africa/Cairo' };
     }
   }
+  state.mode = savedMode === 'manual' ? 'manual' : 'gps';
 
   var savedWardrobe = read(STORE_WARDROBE);
   if (Array.isArray(savedWardrobe)) {
@@ -862,5 +1119,7 @@
   }
 
   renderWardrobe();
+  renderQibla();
   loadAll();
+  if (state.mode === 'gps') askPosition(false);
 })();
