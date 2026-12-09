@@ -509,3 +509,7 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .qibla-deg .num{font-size:22px;color:var(--accent)}
 .qibla-sub{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.45}
 .qibla-hint{margin:10px 0 0;font-size:11px;color:var(--muted);opacity:.85;line-height:1.5}
+
+/* the compass button only exists on devices that may have a compass */
+.add-btn[hidden]{display:none}
+.qibla-hint.is-fixed{color:var(--text);opacity:.8}
