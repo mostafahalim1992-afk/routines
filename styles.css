@@ -482,3 +482,30 @@ svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke
   background:rgba(140,190,225,.14);
   border-color:rgba(140,190,225,.4);
 }
+
+/* ---------- location note ---------- */
+.geo-note{
+  margin:0;
+  padding:0 4px;
+  font-size:11px;
+  color:var(--accent);
+  opacity:.9;
+}
+.geo-note.warn{color:var(--warm)}
+.geo-note[hidden]{display:none}
+
+/* ---------- qibla ---------- */
+.qibla-body{display:flex;align-items:center;gap:16px}
+.qibla-compass{width:104px;height:104px;flex:none}
+.qibla-compass svg{width:100%;height:100%;overflow:visible}
+.q-ring{fill:none;stroke:var(--line-strong);stroke-width:1.2}
+.q-tick{stroke:var(--line-strong);stroke-width:1.6;fill:none}
+.q-n{fill:var(--muted);font-size:9px;text-anchor:middle;stroke:none;font-family:inherit}
+.q-needle{fill:var(--accent);stroke:none}
+.q-tail{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1}
+.q-pin{fill:var(--text);stroke:none}
+.qibla-info{min-width:0;flex:1}
+.qibla-deg{margin:0;font-size:15px;font-weight:700}
+.qibla-deg .num{font-size:22px;color:var(--accent)}
+.qibla-sub{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.45}
+.qibla-hint{margin:10px 0 0;font-size:11px;color:var(--muted);opacity:.85;line-height:1.5}
