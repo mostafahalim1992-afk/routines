@@ -1115,6 +1115,12 @@
 
   // Does this device have a compass at all? Listen quietly for two seconds; a
   // laptop never answers, and then the card says so instead of looking stuck.
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
   function probeCompass() {
     if (typeof DeviceOrientationEvent === 'undefined') { setCompass('none'); return; }
     var heard = false;
@@ -1127,9 +1133,10 @@
       window.removeEventListener('deviceorientationabsolute', probe, true);
       window.removeEventListener('deviceorientation', probe, true);
       if (heard) { startCompass(); return; }
-      // Nothing came through: on iOS that means the motion permission is still
-      // needed, and everywhere else it means there is no compass here.
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') setCompass('ask');
+      // Nothing came through. On an iPhone or iPad that means the motion
+      // permission is still needed, so offer the button; on a laptop or any
+      // other machine it means there is no compass, so say that plainly.
+      if (isIOS()) setCompass('ask');
       else setCompass('none');
     }, 2000);
   }
