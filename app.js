@@ -106,7 +106,7 @@
     mode: 'gps',
     gps: 'idle',      // idle | asking | ok | denied | unsupported | timeout
     heading: null,    // compass heading in degrees, null when the device has none
-    compassOn: false,
+    compass: 'unknown',  // unknown | ask | live | none | denied
     qibla: null,
     fixAt: null
   };
@@ -901,13 +901,32 @@
       needle.setAttribute('transform', 'rotate(' + rot.toFixed(1) + ' 60 60)');
     }
     var hint = $('#qiblaHint');
-    if (hint) {
-      hint.textContent = state.heading === null
-        ? 'السهم بيشاور على القبلة من الشمال. لو فعّلت البوصلة، لفّ الموبايل لحد ما السهم يطلع لفوق.'
-        : 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(state.heading) + '° من الشمال.';
-    }
     var btn = $('#compassBtn');
-    if (btn && state.compassOn) btn.textContent = 'البوصلة شغالة';
+    if (state.compass === 'live') {
+      if (hint) hint.textContent = state.heading === null
+        ? 'بنقرا البوصلة…'
+        : 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(state.heading) + '° من الشمال.';
+    } else if (state.compass === 'ask') {
+      if (hint) hint.textContent = 'دوس «فعّل البوصلة» عشان السهم يتحرك مع الموبايل. السهم دلوقتي مثبت على زاوية القبلة من الشمال.';
+    } else if (state.compass === 'denied') {
+      if (hint) hint.textContent = 'إذن الحركة مرفوض، فالسهم مثبت على زاوية القبلة من الشمال. تقدر تسمح بيه من إعدادات المتصفح وتجرّب تاني.';
+    } else if (state.compass === 'none') {
+      if (hint) hint.textContent = 'الجهاز ده مفيهوش بوصلة (زي اللابتوب)، فالسهم مثبت على زاوية القبلة من الشمال. افتحه من الموبايل والسهم هيتحرك مع حركتك.';
+    } else {
+      if (hint) hint.textContent = 'السهم بيشاور على القبلة من الشمال.';
+    }
+    if (hint) hint.classList.toggle('is-fixed', state.compass === 'none' || state.compass === 'denied');
+    var note = $('#qiblaNote');
+    if (note) {
+      note.textContent = state.compass === 'live' ? 'بوصلة الجهاز'
+        : state.compass === 'none' ? 'زاوية ثابتة'
+        : state.compass === 'denied' ? 'من غير بوصلة'
+        : '';
+    }
+    if (btn) {
+      btn.hidden = state.compass !== 'ask';
+      btn.textContent = 'فعّل البوصلة';
+    }
   }
 
   function onFix(pos) {
@@ -1001,45 +1020,118 @@
     askPosition(true);
   }
 
+  // The magnetometer is noisy, so the heading is low-pass filtered, the needle
+  // only repaints once it has moved past a small dead band, and painting is
+  // limited to one frame at a time instead of every sensor event.
+  var HEADING_ALPHA = 0.12;     // how much each new reading moves the needle
+  var HEADING_DEADBAND = 2;     // degrees of movement that are worth a repaint
+  var headingFiltered = null;
+  var headingShown = null;
+  var headingTextAt = 0;
+  var headingTextH = null;
+  var headingFrame = null;
+
+  function shortestTurn(from, to) {
+    return ((to - from + 540) % 360) - 180;
+  }
+
+  function setCompass(mode) {
+    if (state.compass === mode) return;
+    state.compass = mode;
+    renderQibla();
+  }
+
+  function paintHeading() {
+    headingFrame = null;
+    var h = headingFiltered;
+    if (h === null) return;
+    if (headingShown === null || Math.abs(shortestTurn(headingShown, h)) >= HEADING_DEADBAND) {
+      headingShown = h;
+      state.heading = h;
+      var needle = document.getElementById('qiblaNeedle');
+      if (needle && state.qibla !== null) {
+        needle.setAttribute('transform', 'rotate(' + (state.qibla - h).toFixed(1) + ' 60 60)');
+      }
+    }
+    var now = Date.now();
+    var textStale = headingTextH === null || Math.abs(shortestTurn(headingTextH, h)) >= 3;
+    if (now - headingTextAt > 700 && (textStale || now - headingTextAt > 2500)) {
+      headingTextAt = now;
+      headingTextH = h;
+      var hint = $('#qiblaHint');
+      if (hint) hint.textContent = 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(h) + '° من الشمال.';
+    }
+  }
+
   function onOrient(e) {
     var h = null;
+    var acc = null;
     if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
       h = e.webkitCompassHeading;
-    } else if (typeof e.alpha === 'number' && !isNaN(e.alpha) && (e.absolute || state.compassOn)) {
+      if (typeof e.webkitCompassAccuracy === 'number') acc = e.webkitCompassAccuracy;
+    } else if (typeof e.alpha === 'number' && !isNaN(e.alpha) && (e.absolute || state.compass === 'live')) {
       h = (360 - e.alpha) % 360;
     }
     if (h === null) return;
-    state.heading = h;
-    var needle = document.getElementById('qiblaNeedle');
-    if (needle && state.qibla !== null) {
-      needle.setAttribute('transform', 'rotate(' + (state.qibla - h).toFixed(1) + ' 60 60)');
+    if (acc !== null && (acc < 0 || acc > 30)) return;
+    h = (h + 360) % 360;
+    if (headingFiltered === null) {
+      headingFiltered = h;
+      headingShown = null;
+    } else {
+      var d = shortestTurn(headingFiltered, h);
+      headingFiltered = Math.abs(d) > 90 ? h : (headingFiltered + d * HEADING_ALPHA + 360) % 360;
     }
-    var hint = $('#qiblaHint');
-    if (hint) hint.textContent = 'البوصلة شغالة · إنت دلوقتي على ' + Math.round(h) + '° من الشمال.';
+    if (state.compass !== 'live') setCompass('live');
+    if (headingFrame === null) {
+      var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+      headingFrame = raf(paintHeading);
+    }
+  }
+
+  function startCompass() {
+    window.addEventListener('deviceorientationabsolute', onOrient, true);
+    window.addEventListener('deviceorientation', onOrient, true);
+    setCompass('live');
+    renderQibla();
+    // Nothing usable arrived after all: this machine has no compass, so say it
+    // plainly instead of leaving a needle that never moves.
+    setTimeout(function () {
+      if (state.compass === 'live' && headingFiltered === null) setCompass('none');
+    }, 2500);
   }
 
   function enableCompass() {
-    var btn = $('#compassBtn');
-    function start() {
-      state.compassOn = true;
-      window.addEventListener('deviceorientationabsolute', onOrient, true);
-      window.addEventListener('deviceorientation', onOrient, true);
-      if (btn) btn.textContent = 'البوصلة شغالة';
-      renderQibla();
-    }
     if (typeof DeviceOrientationEvent !== 'undefined' &&
         typeof DeviceOrientationEvent.requestPermission === 'function') {
       DeviceOrientationEvent.requestPermission().then(function (res) {
-        if (res === 'granted') start();
-        else if (btn) btn.textContent = 'الإذن مرفوض، استخدم الزاوية من الشمال';
-      }).catch(function () {
-        if (btn) btn.textContent = 'مش قادر أفعّل البوصلة، استخدم الزاوية من الشمال';
-      });
-    } else if (typeof DeviceOrientationEvent !== 'undefined') {
-      start();
-    } else if (btn) {
-      btn.textContent = 'مفيش بوصلة على الجهاز ده';
+        if (res === 'granted') startCompass();
+        else setCompass('denied');
+      }).catch(function () { setCompass('denied'); });
+    } else {
+      startCompass();
     }
+  }
+
+  // Does this device have a compass at all? Listen quietly for two seconds; a
+  // laptop never answers, and then the card says so instead of looking stuck.
+  function probeCompass() {
+    if (typeof DeviceOrientationEvent === 'undefined') { setCompass('none'); return; }
+    var heard = false;
+    function probe(e) {
+      if (typeof e.alpha === 'number' && !isNaN(e.alpha)) heard = true;
+    }
+    window.addEventListener('deviceorientationabsolute', probe, true);
+    window.addEventListener('deviceorientation', probe, true);
+    setTimeout(function () {
+      window.removeEventListener('deviceorientationabsolute', probe, true);
+      window.removeEventListener('deviceorientation', probe, true);
+      if (heard) { startCompass(); return; }
+      // Nothing came through: on iOS that means the motion permission is still
+      // needed, and everywhere else it means there is no compass here.
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') setCompass('ask');
+      else setCompass('none');
+    }, 2000);
   }
 
   if ($('#compassBtn')) $('#compassBtn').addEventListener('click', enableCompass);
@@ -1120,6 +1212,7 @@
 
   renderWardrobe();
   renderQibla();
+  probeCompass();
   loadAll();
   if (state.mode === 'gps') askPosition(false);
 })();
