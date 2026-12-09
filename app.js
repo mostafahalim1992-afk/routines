@@ -188,6 +188,7 @@
 
   function store(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* file:// or private mode */ }
+    if (key === STORE_CITY || key === STORE_MODE || key === STORE_WARDROBE) syncSoon();
   }
   function read(key) {
     try {
@@ -1198,6 +1199,192 @@
   }, 15 * 60 * 1000);
 
   // ---------------------------------------------------------------------------
+  // Account: sign in with Google, then keep city and wardrobe in the account
+  // ---------------------------------------------------------------------------
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyA2661qXCuygR0PkOAJgcFuOmbBDqSPmfE',
+    authDomain: 'routines-487e5.firebaseapp.com',
+    projectId: 'routines-487e5',
+    storageBucket: 'routines-487e5.firebasestorage.app',
+    messagingSenderId: '1087261112339',
+    appId: '1:1087261112339:web:813c9caacec3ef2bbae7e6'
+  };
+
+  var account = {
+    user: null,
+    ready: false,
+    timer: null,
+    lastSync: null,
+    applying: false
+  };
+
+  function fmtClock(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+
+  function googleIcon() {
+    return '<svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.7 9.5 24 9.5Z"/>' +
+      '<path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5Z"/>' +
+      '<path fill="#FBBC05" d="M10.4 28.7a14.6 14.6 0 0 1 0-9.4l-7.8-6.1a24 24 0 0 0 0 21.6l7.8-6.1Z"/>' +
+      '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.5-5.9l-7.6-5.9c-2 1.4-4.7 2.4-7.9 2.4-6.3 0-11.7-3.7-13.6-9.9l-7.8 6.1C6.5 42.6 14.6 48 24 48Z"/>' +
+      '</svg>';
+  }
+
+  function setSyncText(txt) {
+    var el = document.getElementById('syncState');
+    if (el) el.textContent = txt;
+  }
+
+  function renderAccount() {
+    var card = document.getElementById('accountCard');
+    if (!card) return;
+    if (!account.ready) { card.hidden = true; return; }
+    card.hidden = false;
+    var note = document.getElementById('accountNote');
+    var body = document.getElementById('accountBody');
+    if (!body) return;
+    if (account.user) {
+      if (note) note.textContent = 'متزامن';
+      var email = account.user.email || account.user.displayName || 'حسابك';
+      var when = account.lastSync ? fmtClock(account.lastSync) : 'بنزامن…';
+      body.innerHTML =
+        '<p class="account-line">داخل بحساب <strong>' + escapeHtml(email) + '</strong></p>' +
+        '<p class="account-hint">المدينة والهدوم بيتحفظوا في حسابك، فأي جهاز تفتح منه بتلاقيهم.</p>' +
+        '<p class="account-hint" id="syncState">آخر مزامنة: ' + escapeHtml(when) + '</p>' +
+        '<button class="ghost-btn" id="signOutBtn" type="button">خروج من الحساب</button>';
+      var out = document.getElementById('signOutBtn');
+      if (out) out.addEventListener('click', function () { accountSignOut(); });
+    } else {
+      if (note) note.textContent = 'من غير حساب';
+      body.innerHTML =
+        '<p class="account-hint">من غير تسجيل، المدينة والهدوم بيتحفظوا على الجهاز ده بس. سجّل بحساب Google وتبقى معاك على أي جهاز.</p>' +
+        '<button class="add-btn" id="signInBtn" type="button">' + googleIcon() + ' الدخول بحساب Google</button>';
+      var btn = document.getElementById('signInBtn');
+      if (btn) btn.addEventListener('click', function () { accountSignIn(); });
+    }
+  }
+
+  function accountSignIn() {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    firebase.auth().signInWithPopup(provider).catch(function (err) {
+      console.error('sign-in failed:', err);
+      var code = (err && err.code) || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request') {
+        firebase.auth().signInWithRedirect(provider);
+        return;
+      }
+      setSyncText('مقدرناش نسجّل الدخول، جرّب تاني.');
+    });
+  }
+
+  function accountSignOut() {
+    firebase.auth().signOut().then(function () { renderAccount(); });
+  }
+
+  function cloudDoc() {
+    return firebase.firestore().collection('users').doc(account.user.uid);
+  }
+
+  function localSnapshot() {
+    return {
+      city: { name: state.city.name, lat: state.city.lat, lon: state.city.lon, tz: state.city.tz },
+      mode: state.mode,
+      wardrobe: state.wardrobe || [],
+      updatedAt: Date.now()
+    };
+  }
+
+  // Take the account copy, but keep anything this device has that the account
+  // does not, so a sign-in never throws away clothes he just added.
+  function mergeRemote(remote) {
+    if (!remote) return;
+    account.applying = true;
+    try {
+      var merged = [];
+      var seen = {};
+      function add(it) {
+        if (!it || !it.name || !it.type) return;
+        var k = norm(it.name) + '|' + it.type;
+        if (seen[k]) return;
+        seen[k] = 1;
+        merged.push(it);
+      }
+      (remote.wardrobe || []).forEach(add);
+      (state.wardrobe || []).forEach(add);
+      state.wardrobe = merged;
+      store(STORE_WARDROBE, state.wardrobe);
+
+      var city = remote.city;
+      if (city && city.name) {
+        var known = findCityByName(city.name);
+        if (known) state.city = { name: known.name, lat: known.lat, lon: known.lon, tz: known.tz };
+        else if (typeof city.lat === 'number' && typeof city.lon === 'number') {
+          state.city = { name: city.name, lat: city.lat, lon: city.lon, tz: city.tz || 'Africa/Cairo' };
+        }
+        store(STORE_CITY, state.city);
+      }
+      if (remote.mode === 'manual' || remote.mode === 'gps') {
+        state.mode = remote.mode;
+        store(STORE_MODE, state.mode);
+      }
+      var cityName = document.getElementById('cityName');
+      if (cityName) cityName.textContent = state.city.name;
+      renderWardrobe();
+      loadAll();
+    } finally {
+      account.applying = false;
+    }
+  }
+
+  function pushCloud() {
+    if (!account.user) return;
+    var payload = localSnapshot();
+    cloudDoc().set(payload, { merge: true }).then(function () {
+      account.lastSync = new Date();
+      setSyncText('آخر مزامنة: ' + fmtClock(account.lastSync));
+    }).catch(function (err) {
+      console.error('sync failed:', err);
+      setSyncText('المزامنة واقفة دلوقتي، هنعيد أول ما النت يرجع.');
+    });
+  }
+
+  function syncSoon() {
+    if (!account.user || account.applying) return;
+    if (account.timer) clearTimeout(account.timer);
+    account.timer = setTimeout(pushCloud, 1500);
+  }
+
+  function onSignedIn(user) {
+    account.user = user;
+    renderAccount();
+    setSyncText('بنزامن…');
+    cloudDoc().get().then(function (snap) {
+      if (snap.exists) mergeRemote(snap.data() || {});
+      pushCloud();
+    }).catch(function (err) {
+      console.error('cloud read failed:', err);
+      setSyncText('مقدرناش نقرا من الحساب، اعمل refresh وجرّب تاني.');
+    });
+  }
+
+  function initAccount() {
+    var card = document.getElementById('accountCard');
+    if (!card) return;
+    if (typeof firebase === 'undefined' || typeof firebase.initializeApp !== 'function') {
+      card.hidden = true;
+      return;
+    }
+    try { firebase.initializeApp(FIREBASE_CONFIG); } catch (e) { /* already started */ }
+    account.ready = true;
+    renderAccount();
+    firebase.auth().onAuthStateChanged(function (user) {
+      if (user) onSignedIn(user);
+      else { account.user = null; account.lastSync = null; renderAccount(); }
+    });
+    firebase.auth().getRedirectResult().catch(function () { /* nothing to do */ });
+  }
+
+  // ---------------------------------------------------------------------------
   // Boot
   // ---------------------------------------------------------------------------
   var savedMode = read(STORE_MODE);
@@ -1220,6 +1407,7 @@
   renderWardrobe();
   renderQibla();
   probeCompass();
+  initAccount();
   loadAll();
   if (state.mode === 'gps') askPosition(false);
 })();
