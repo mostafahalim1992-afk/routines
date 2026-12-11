@@ -4,116 +4,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
-<title>يومي — نسخة ١</title>
+<title>Routines — يومك</title>
+<link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.json">
-<style>
-:root{
-  --bg:#0a0e13; --surface:#131a23; --surface-2:#1a2430;
-  --line:rgba(255,255,255,.07); --text:#e9eef4; --muted:#8b9aab;
-  --accent:#8fd8c0; --accent-soft:rgba(143,216,192,.12); --radius:20px;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  background:radial-gradient(130% 55% at 50% -12%, #16212c 0%, rgba(10,14,19,0) 62%), var(--bg);
-  color:var(--text);
-  font-family:"Noto Sans Arabic","Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
-  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
-}
-.app{max-width:520px;margin:0 auto;padding:22px 16px 40px;display:flex;flex-direction:column;gap:14px}
-.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 4px}
-.today p{margin:0}
-.greg{font-size:14px;font-weight:600}
-.hijri{font-size:11px;color:var(--muted);margin-top:2px}
-.badge{font-size:11px;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(143,216,192,.25);border-radius:999px;padding:4px 11px;white-space:nowrap}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px}
-.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
-.card-head h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.2px}
-.note{font-size:10.5px;color:var(--muted);opacity:.75;text-align:left}
-.next-prayer{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--accent-soft);border:1px solid rgba(143,216,192,.22);margin-bottom:10px}
-.next-prayer .label{font-size:10.5px;color:var(--muted)}
-.next-prayer strong{font-size:16px;color:var(--accent);font-weight:700}
-.countdown{margin-inline-start:auto;font-size:12px;color:var(--text);opacity:.9}
-.times{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.times li{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:11px;font-size:13px}
-.times li .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
-.times li.is-next{background:rgba(143,216,192,.1)}
-.times li.is-next .n{color:var(--accent);font-weight:600}
-.times li.is-past{opacity:.45}
-.times li.sunrise{opacity:.6;font-size:12px}
-.task-form{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.task-form input[type=time]{width:112px;text-align:center;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 10px;font:inherit;font-size:13px}
-.task-form input[type=text]{flex:1;min-width:80px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 12px;font:inherit;font-size:13px}
-.task-form input:focus{outline:none;border-color:rgba(143,216,192,.5)}
-.add{font:inherit;font-size:13px;font-weight:600;color:#0b1a16;background:var(--accent);border:0;border-radius:12px;padding:9px 14px;cursor:pointer;flex:none}
-.add:active{opacity:.85}
-.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.tasks li{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px}
-.tasks .time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:46px}
-.tasks .txt{flex:1;font-size:13px}
-.tasks li.done .txt{text-decoration:line-through;opacity:.5}
-.tasks li.done .time{opacity:.5}
-.tick{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);background:transparent;cursor:pointer;flex:none;display:grid;place-items:center;color:transparent;font-size:13px;padding:0}
-.tasks li.done .tick{background:var(--accent-soft);border-color:rgba(143,216,192,.6);color:var(--accent)}
-.del{background:transparent;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 2px;line-height:1;flex:none}
-.del:active{color:#f0918b}
-.empty{margin:6px 2px 0;font-size:11.5px;color:var(--muted);opacity:.75}
-.temp-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.temp-row input{width:110px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 12px;font:inherit;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
-.temp-row input:focus{outline:none;border-color:rgba(143,216,192,.5)}
-.unit{font-size:12px;color:var(--muted)}
-.outfit{margin:0;font-size:13px;line-height:1.8}
-
-.notif-row{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.notif-btn{font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.notif-btn:active{opacity:.85}
-.notif-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.notif-btn[data-state=granted]{color:var(--accent);border-color:rgba(143,216,192,.45);background:var(--accent-soft)}
-.notif-btn[data-state=denied],.notif-btn[data-state=unsupported]{color:#f0918b;border-color:rgba(240,145,139,.3)}
-.notif-note{margin:8px 2px 0;font-size:10.5px;line-height:1.7;color:var(--muted);opacity:.8}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(140%);max-width:min(92vw,420px);background:var(--surface-2);border:1px solid rgba(143,216,192,.45);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 14px 36px rgba(0,0,0,.55);transition:transform .28s ease,opacity .28s ease;opacity:0;z-index:50;pointer-events:none}
-.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
-.toast .toast-time{font-size:11.5px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
-.toast .toast-txt{font-size:13px;line-height:1.6}
-.foot{margin:6px 2px 0;font-size:10.5px;color:var(--muted);opacity:.6;text-align:center}
-</style>
+<meta property="og:title" content="Routines – Personal Daily Dashboard">
+<meta property="og:description" content="A small app I built for my own morning routine. Weather, prayer times for Egyptian cities, and an outfit picked from my own clothes, in Arabic. An early version, with more updates coming.">
+<meta property="og:image" content="https://mostafahalim1992-afk.github.io/routines/IMG-20261208-WA0026.jpg">
+<meta property="og:url" content="https://mostafahalim1992-afk.github.io/routines/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="app">
 
   <header class="topbar">
+    <button class="city-btn" id="cityBtn" type="button" aria-haspopup="dialog" aria-controls="citySheet">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      <span id="cityName">القاهرة</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <div class="today">
-      <p class="greg" id="dateGreg">…</p>
-      <p class="hijri" id="dateHijri"></p>
+      <p class="today-greg" id="dateGreg">…</p>
+      <p class="today-hijri" id="dateHijri"></p>
     </div>
-    <span class="badge">القاهرة</span>
   </header>
 
-  <section class="card">
+  <p class="geo-note" id="geoNote" hidden></p>
+
+  <section class="card account-card" id="accountCard" hidden>
     <div class="card-head">
-      <h2>الصلوات</h2>
-      <span class="note">القاهرة · الهيئة المصرية العامة للمساحة</span>
+      <h2>الحساب</h2>
+      <span class="card-note" id="accountNote"></span>
     </div>
-    <div class="next-prayer">
-      <span class="label">الجاية</span>
-      <strong id="nextName">…</strong>
-      <span class="countdown" id="countdown">…</span>
-    </div>
-    <ul class="times" id="timesList"></ul>
+    <div class="account-body" id="accountBody"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="weatherCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الجو</h2>
+      <span class="card-note" id="weatherNote"></span>
+    </div>
+    <div id="weatherBody" class="weather-body is-loading">
+      <div class="skel skel-temp"></div>
+      <div class="skel skel-line"></div>
+    </div>
+  </section>
+
+  <section class="card outfit-card" id="outfitCard">
+    <span class="outfit-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 4 4.5 6.5 6 10l1.6-.8V20h8.8V9.2l1.6.8L19.5 6.5 15 4a3 3 0 0 1-6 0Z"/></svg>
+    </span>
+    <p id="outfitText">بنشوف الجو الأول…</p>
+  </section>
+
+  <section class="card prayers-card" id="prayersCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الصلوات</h2>
+      <span class="card-note">الهيئة المصرية العامة للمساحة</span>
+    </div>
+    <div id="prayersBody" class="prayers-body is-loading">
+      <div class="skel skel-line"></div>
+      <div class="skel skel-grid"></div>
+    </div>
+  </section>
+
+  <section class="card qibla-card" id="qiblaCard">
+    <div class="card-head">
+      <h2>القبلة</h2>
+      <span class="card-note" id="qiblaNote"></span>
+    </div>
+    <div class="qibla-body">
+      <div class="qibla-compass" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="51" class="q-ring"/>
+          <path d="M60 9v7M60 104v7M9 60h7M104 60h7" class="q-tick"/>
+          <text x="60" y="24" class="q-n">N</text>
+          <g id="qiblaNeedle" transform="rotate(0 60 60)">
+            <path d="M60 24 68 62 60 56 52 62Z" class="q-needle"/>
+            <path d="M60 96 52 58 60 64 68 58Z" class="q-tail"/>
+          </g>
+          <circle cx="60" cy="60" r="3.2" class="q-pin"/>
+        </svg>
+      </div>
+      <div class="qibla-info">
+        <p class="qibla-deg" id="qiblaDeg">…</p>
+        <p class="qibla-sub" id="qiblaSub"></p>
+      </div>
+    </div>
+    <p class="qibla-hint" id="qiblaHint"></p>
+    <button class="add-btn" id="compassBtn" type="button">فعّل البوصلة</button>
+  </section>
+
+  <section class="card" id="wardrobeCard">
+    <div class="card-head">
+      <h2>هدومي</h2>
+      <span class="card-note" id="wardrobeCount"></span>
+    </div>
+    <ul class="wardrobe-list" id="wardrobeList"></ul>
+    <button class="add-btn" id="addCloth" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      ضيف قطعة
+    </button>
+  </section>
+
+  <section class="card" id="planCard">
     <div class="card-head">
       <h2>خطة اليوم</h2>
-      <span class="note" id="planNote">مفيش مهام</span>
+      <span class="card-note" id="planCount"></span>
     </div>
-    <form class="task-form" id="taskForm" autocomplete="off">
-      <input type="time" id="taskTime" required dir="ltr" aria-label="الوقت">
-      <input type="text" id="taskText" placeholder="مهمة جديدة…" maxlength="80" required aria-label="المهمة">
-      <button class="add" type="submit">إضافة</button>
+    <form class="plan-form" id="planForm" autocomplete="off">
+      <input type="time" id="planTime" class="plan-time" required dir="ltr" aria-label="الوقت">
+      <input type="text" id="planText" class="search plan-text" placeholder="مهمة جديدة…" maxlength="80" required aria-label="المهمة">
+      <button class="plan-add" type="submit" aria-label="إضافة مهمة">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
     </form>
-    <ul class="tasks" id="taskList"></ul>
-    <p class="empty" id="taskEmpty">مفيش مهام لسه. زوّد أول واحدة فوق.</p>
+    <ul class="events" id="eventList"></ul>
+    <p class="plan-empty" id="planEmpty">مفيش مهام لسه. زوّد أول واحدة فوق.</p>
     <div class="notif-row">
       <button class="notif-btn" id="notifBtn" type="button" data-state="default" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15v-4a6 6 0 1 0-12 0v4l-1.7 2.4h15.4Z"/><path d="M10 19.6a2 2 0 0 0 4 0"/></svg>
@@ -124,597 +132,79 @@ body{
     <p class="notif-note" id="notifHint" hidden></p>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>هدوم اليوم</h2>
-      <span class="note">اكتب درجة الحرارة</span>
-    </div>
-    <div class="temp-row">
-      <input type="number" id="tempInput" inputmode="numeric" min="-10" max="55" step="1" placeholder="22" aria-label="درجة الحرارة">
-      <span class="unit">°م</span>
-    </div>
-    <p class="outfit" id="outfitOut">اكتب درجة الحرارة وأقولك تلبس إيه.</p>
-  </section>
-
-  <p class="foot">بياناتك بتتحفظ على الجهاز ده بس. مفيش نت ولا حساب.</p>
+  <footer class="foot">
+    <button class="ghost-btn" id="refreshBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+      تحديث
+    </button>
+    <span id="updatedAt"></span>
+  </footer>
+  <p class="sources">الطقس من Open-Meteo · المواقيت من Aladhan</p>
 </main>
 
-<script>
-(function () {
-  'use strict';
+<div class="sheet" id="citySheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">اختار المدينة</h2>
+      <button class="icon-btn" id="sheetClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <input id="citySearch" class="search" type="search" inputmode="search" autocomplete="off"
+           placeholder="دوّر على مدينة…" aria-label="بحث عن مدينة">
+    <div class="city-list" id="cityList"></div>
+    <p class="sheet-hint" id="sheetHint"></p>
+  </div>
+</div>
 
-  var CAIRO = { lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' };
-  var FAJR_ANGLE = 19.5;   // Egyptian General Authority of Survey
-  var ISHA_ANGLE = 17.5;
-  var ASR_FACTOR = 1;      // Shafi'i: shadow equals the object
-  var STORE_TASKS = 'routines.v1.tasks';
-  var STORE_TEMP = 'routines.v1.temp';
+<div class="sheet" id="clothSheet" role="dialog" aria-modal="true" aria-labelledby="clothTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="clothTitle">ضيف قطعة</h2>
+      <button class="icon-btn" id="clothClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="field">
+      <span class="field-label">اسم القطعة</span>
+      <input id="clothName" class="search" type="text" autocomplete="off" placeholder="مثال: تيشيرت قطن أبيض">
+    </label>
+    <label class="field">
+      <span class="field-label">النوع</span>
+      <select id="clothType" class="search select">
+        <option value="tshirt">تيشيرت</option>
+        <option value="shirt">قميص</option>
+        <option value="sweat">سويت شيرت</option>
+        <option value="hoodie">هودي</option>
+        <option value="jacket">جاكيت خفيف</option>
+        <option value="coat">بالطو / جاكيت تقيل</option>
+        <option value="pants">بنطلون</option>
+        <option value="jeans">جينز</option>
+        <option value="shorts">شورت</option>
+        <option value="trainer">تريننج</option>
+        <option value="shoes">كوتشي / جزمة</option>
+        <option value="scarf">سكارف / كوفية</option>
+        <option value="cap">كاب / طاقية</option>
+      </select>
+    </label>
+    <div class="field">
+      <span class="field-label">قد إيه دافي؟</span>
+      <div class="warm-picker" id="warmthPicker"></div>
+    </div>
+    <button class="toggle-btn" id="clothRain" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14h10a3.6 3.6 0 0 0 .2-7.2A5 5 0 0 0 7.3 8 3 3 0 0 0 7 14Z"/><path d="M9 17l-1 3.2M13 17l-1 3.2M17 17l-1 3.2"/></svg>
+      بتنفع في المطر
+    </button>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="clothSave" type="button">حفظ</button>
+      <button class="btn-ghost" id="clothCancel" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
 
-  function pad2(n) { return String(n).padStart(2, '0'); }
-  function sinD(d) { return Math.sin(d * Math.PI / 180); }
-  function cosD(d) { return Math.cos(d * Math.PI / 180); }
-  function tanD(d) { return Math.tan(d * Math.PI / 180); }
-  function asinD(x) { return Math.asin(x) * 180 / Math.PI; }
-  function acosD(x) { return Math.acos(x) * 180 / Math.PI; }
-  function atan2D(y, x) { return Math.atan2(y, x) * 180 / Math.PI; }
-  function arccotD(x) { return Math.atan(1 / x) * 180 / Math.PI; }
-  function fixAngle(a) { return a - 360 * Math.floor(a / 360); }
-  function fixHour(a) { return a - 24 * Math.floor(a / 24); }
-
-  // ---------------------------------------------------------------------------
-  // Cairo clock: the offset comes from the browser's own time zone data, so
-  // summer time is handled without any network call.
-  // ---------------------------------------------------------------------------
-  function cairoParts(date) {
-    var dtf = new Intl.DateTimeFormat('en-US', {
-      timeZone: CAIRO.tz, hour12: false,
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit'
-    });
-    var out = {};
-    dtf.formatToParts(date).forEach(function (p) { out[p.type] = p.value; });
-    return {
-      y: Number(out.year), m: Number(out.month), d: Number(out.day),
-      h: Number(out.hour) % 24, mi: Number(out.minute), s: Number(out.second)
-    };
-  }
-
-  function cairoOffsetHours(date) {
-    var p = cairoParts(date);
-    var asUTC = Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s);
-    return Math.round((asUTC - date.getTime()) / 3600000 * 60) / 60;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Sun position and prayer times (no API, computed from the date)
-  // ---------------------------------------------------------------------------
-  function julian(y, m, d) {
-    if (m <= 2) { y -= 1; m += 12; }
-    var A = Math.floor(y / 100);
-    var B = 2 - A + Math.floor(A / 4);
-    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
-  }
-
-  function sunPosition(jd) {
-    var D = jd - 2451545.0;
-    var g = fixAngle(357.529 + 0.98560028 * D);
-    var q = fixAngle(280.459 + 0.98564736 * D);
-    var L = fixAngle(q + 1.915 * sinD(g) + 0.020 * sinD(2 * g));
-    var e = 23.439 - 0.00000036 * D;
-    var RA = fixHour(atan2D(cosD(e) * sinD(L), cosD(L)) / 15);
-    var eqt = q / 15 - RA;
-    var decl = asinD(sinD(e) * sinD(L));
-    return { decl: decl, eqt: eqt };
-  }
-
-  function midDay(jd) {
-    return fixHour(12 - sunPosition(jd + 0.5).eqt);
-  }
-
-  function sunAngleTime(jd, lat, angle, dir) {
-    var decl = sunPosition(jd + 0.5).decl;
-    var noon = midDay(jd);
-    var cosH = (-sinD(angle) - sinD(decl) * sinD(lat)) / (cosD(decl) * cosD(lat));
-    if (cosH > 1 || cosH < -1) return null; // sun never reaches that angle here
-    var t = acosD(cosH) / 15;
-    return noon + (dir === 'ccw' ? -t : t);
-  }
-
-  function asrTime(jd, lat) {
-    var decl = sunPosition(jd + 0.5).decl;
-    var angle = -arccotD(ASR_FACTOR + tanD(Math.abs(lat - decl)));
-    return sunAngleTime(jd, lat, angle, 'cw');
-  }
-
-  // Returns hours after Cairo midnight for each prayer.
-  function prayerHours(y, m, d) {
-    var lat = CAIRO.lat;
-    var jd = julian(y, m, d) - CAIRO.lon / (15 * 24);
-    var offset = cairoOffsetHours(new Date(Date.UTC(y, m - 1, d, 12)));
-    var raw = {
-      fajr: sunAngleTime(jd, lat, FAJR_ANGLE, 'ccw'),
-      sunrise: sunAngleTime(jd, lat, 0.833, 'ccw'),
-      dhuhr: midDay(jd),
-      asr: asrTime(jd, lat),
-      maghrib: sunAngleTime(jd, lat, 0.833, 'cw'),
-      isha: sunAngleTime(jd, lat, ISHA_ANGLE, 'cw')
-    };
-    var out = {};
-    Object.keys(raw).forEach(function (k) {
-      var v = raw[k];
-      if (v === null || isNaN(v)) { out[k] = null; return; }
-      out[k] = fixHour(v + offset - CAIRO.lon / 15);
-    });
-    return out;
-  }
-
-  function hoursToDate(y, m, d, hours) {
-    var offset = cairoOffsetHours(new Date(Date.UTC(y, m - 1, d, 12)));
-    var ms = Date.UTC(y, m - 1, d) + (hours - offset) * 3600000;
-    return new Date(Math.round(ms / 60000) * 60000);
-  }
-
-  var PRAYER_NAMES = [
-    ['fajr', 'الفجر'],
-    ['sunrise', 'الشروق'],
-    ['dhuhr', 'الظهر'],
-    ['asr', 'العصر'],
-    ['maghrib', 'المغرب'],
-    ['isha', 'العشاء']
-  ];
-
-  function fmt12(date) {
-    var p = cairoParts(date);
-    var h = p.h % 12 || 12;
-    return h + ':' + pad2(p.mi) + ' ' + (p.h < 12 ? 'ص' : 'م');
-  }
-
-  function unitText(n, forms) {
-    if (n === 1) return forms[0];
-    if (n === 2) return forms[1];
-    if (n >= 3 && n <= 10) return n + ' ' + forms[2];
-    return n + ' ' + forms[3];
-  }
-
-  function countdownText(ms) {
-    if (ms <= 0) return 'دلوقتي';
-    if (ms < 60000) return 'باقي أقل من دقيقة';
-    var total = Math.ceil(ms / 60000);
-    var h = Math.floor(total / 60);
-    var m = total % 60;
-    var hs = unitText(h, ['ساعة', 'ساعتين', 'ساعات', 'ساعة']);
-    var msx = unitText(m, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة']);
-    if (h && m) return 'باقي ' + hs + ' و' + msx;
-    if (h) return 'باقي ' + hs;
-    return 'باقي ' + msx;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Dates
-  // ---------------------------------------------------------------------------
-  function renderDates() {
-    var now = new Date();
-    var greg = new Intl.DateTimeFormat('ar-EG', {
-      timeZone: CAIRO.tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-    }).format(now);
-    document.getElementById('dateGreg').textContent = greg;
-    try {
-      var hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
-        timeZone: CAIRO.tz, day: 'numeric', month: 'long', year: 'numeric'
-      }).format(now);
-      document.getElementById('dateHijri').textContent = hijri;
-    } catch (e) {
-      document.getElementById('dateHijri').textContent = '';
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Prayer card
-  // ---------------------------------------------------------------------------
-  var prayerState = { list: [], nextIndex: -1, nextDate: null, nextName: '' };
-
-  function buildPrayers() {
-    var now = new Date();
-    var p = cairoParts(now);
-    var hours = prayerHours(p.y, p.m, p.d);
-    var list = PRAYER_NAMES.map(function (item) {
-      var h = hours[item[0]];
-      return {
-        key: item[0],
-        name: item[1],
-        hours: h,
-        date: h === null ? null : hoursToDate(p.y, p.m, p.d, h)
-      };
-    });
-    // tomorrow's fajr, for the countdown after Isha
-    var tomorrow = new Date(Date.UTC(p.y, p.m - 1, p.d + 1, 12));
-    var tp = cairoParts(tomorrow);
-    var th = prayerHours(tp.y, tp.m, tp.d);
-    var tomorrowFajr = th.fajr === null ? null : hoursToDate(tp.y, tp.m, tp.d, th.fajr);
-    prayerState.list = list;
-    prayerState.tomorrowFajr = tomorrowFajr;
-    updateNext();
-  }
-
-  function updateNext() {
-    var now = new Date();
-    var idx = -1;
-    for (var i = 0; i < prayerState.list.length; i++) {
-      var d = prayerState.list[i].date;
-      if (d && d.getTime() > now.getTime()) { idx = i; break; }
-    }
-    if (idx === -1) {
-      prayerState.nextIndex = -1;
-      prayerState.nextDate = prayerState.tomorrowFajr;
-      prayerState.nextName = 'الفجر';
-    } else {
-      prayerState.nextIndex = idx;
-      prayerState.nextDate = prayerState.list[idx].date;
-      prayerState.nextName = prayerState.list[idx].name;
-    }
-    renderPrayers();
-    tickCountdown();
-  }
-
-  function renderPrayers() {
-    var ul = document.getElementById('timesList');
-    var html = '';
-    prayerState.list.forEach(function (item, i) {
-      if (!item.date) return;
-      var cls = 'times-row';
-      if (i === prayerState.nextIndex) cls += ' is-next';
-      else if (item.date.getTime() <= Date.now()) cls += ' is-past';
-      if (item.key === 'sunrise') cls += ' sunrise';
-      html += '<li class="' + cls + '"><span class="n">' + item.name + '</span><span class="t">' + fmt12(item.date) + '</span></li>';
-    });
-    ul.innerHTML = html;
-    document.getElementById('nextName').textContent = prayerState.nextName || '…';
-  }
-
-  function tickCountdown() {
-    var el = document.getElementById('countdown');
-    if (!el) return;
-    if (!prayerState.nextDate) { el.textContent = ''; return; }
-    var left = prayerState.nextDate.getTime() - Date.now();
-    el.textContent = countdownText(left);
-    if (left <= 0) updateNext();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Day plan
-  // ---------------------------------------------------------------------------
-  var tasks = [];
-
-  function readTasks() {
-    try {
-      var raw = localStorage.getItem(STORE_TASKS);
-      var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr.filter(function (t) { return t && t.text && t.time; }) : [];
-    } catch (e) { return []; }
-  }
-
-  function saveTasks() {
-    try { localStorage.setItem(STORE_TASKS, JSON.stringify(tasks)); } catch (e) { /* private mode */ }
-  }
-
-  function sortTasks() {
-    tasks.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
-  }
-
-  function renderTasks() {
-    var ul = document.getElementById('taskList');
-    var empty = document.getElementById('taskEmpty');
-    var note = document.getElementById('planNote');
-    ul.innerHTML = tasks.map(function (t) {
-      return '<li class="' + (t.done ? 'done' : '') + '" data-id="' + t.id + '">' +
-        '<button class="tick" type="button" data-act="toggle" aria-label="خلصت">✓</button>' +
-        '<span class="time">' + fmtHHMM(t.time) + '</span>' +
-        '<span class="txt">' + escapeHtml(t.text) + '</span>' +
-        '<button class="del" type="button" data-act="del" aria-label="امسح">×</button>' +
-      '</li>';
-    }).join('');
-    empty.hidden = tasks.length > 0;
-    var left = tasks.filter(function (t) { return !t.done; }).length;
-    note.textContent = tasks.length === 0 ? 'مفيش مهام' : (left + ' من ' + tasks.length + ' لسه');
-  }
-
-  function fmtHHMM(hm) {
-    var parts = String(hm).split(':');
-    var h = Number(parts[0]);
-    var m = Number(parts[1]);
-    return (h % 12 || 12) + ':' + pad2(m) + ' ' + (h < 12 ? 'ص' : 'م');
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Outfit hint
-  // ---------------------------------------------------------------------------
-  function outfitFor(t) {
-    if (t >= 35) return 'الجو حر جداً: تيشيرت خفيف وشورت، واشرب مياه كتير.';
-    if (t >= 30) return 'حر: تيشيرت قطن وشورت أو بنطلون خفيف.';
-    if (t >= 26) return 'دافي: تيشيرت أو قميص قطني مع بنطلون خفيف.';
-    if (t >= 22) return 'لطيف: تيشيرت أو قميص وبنطلون عادي. لو هتسهر بره خد جاكيت خفيف.';
-    if (t >= 18) return 'شوية برد: قميص أو سويت شيرت وبنطلون، وجاكيت خفيف لو هتقعد بره.';
-    if (t >= 14) return 'برد: سويت شيرت أو هودي مع بنطلون.';
-    if (t >= 10) return 'برد جامد: هودي أو جاكيت وبنطلون، وسكارف لو هتمشي بدري.';
-    if (t >= 5) return 'برد قوي: جاكيت تقيل أو بالطو وسكارف.';
-    return 'تلج: بالطو تقيل مع طبقات تحته، وسكارف وجوانتي.';
-  }
-
-  // ---------------------------------------------------------------------------
-  // Wiring
-  // ---------------------------------------------------------------------------
-  document.getElementById('taskForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var timeEl = document.getElementById('taskTime');
-    var textEl = document.getElementById('taskText');
-    var text = textEl.value.trim();
-    if (!timeEl.value || !text) return;
-    tasks.push({
-      id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      time: timeEl.value,
-      text: text,
-      done: false
-    });
-    sortTasks();
-    saveTasks();
-    renderTasks();
-    textEl.value = '';
-    textEl.focus();
-  });
-
-  document.getElementById('taskList').addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-act]');
-    if (!btn) return;
-    var li = btn.closest('li');
-    if (!li) return;
-    var id = li.getAttribute('data-id');
-    if (btn.getAttribute('data-act') === 'toggle') {
-      tasks.forEach(function (t) { if (t.id === id) t.done = !t.done; });
-    } else {
-      tasks = tasks.filter(function (t) { return t.id !== id; });
-    }
-    saveTasks();
-    renderTasks();
-  });
-
-  var tempEl = document.getElementById('tempInput');
-  function renderOutfit() {
-    var raw = tempEl.value.trim();
-    var out = document.getElementById('outfitOut');
-    if (raw === '' || isNaN(Number(raw))) {
-      out.textContent = 'اكتب درجة الحرارة وأقولك تلبس إيه.';
-      return;
-    }
-    out.textContent = outfitFor(Math.round(Number(raw)));
-  }
-  tempEl.addEventListener('input', function () {
-    renderOutfit();
-    try { localStorage.setItem(STORE_TEMP, tempEl.value); } catch (e) { /* private mode */ }
-  });
-
-  // ---------------------------------------------------------------------------
-  // Notifications: while the page is open, a task whose time has come today
-  // gets one notification, and only one, until its time is changed.
-  // ---------------------------------------------------------------------------
-  var STORE_FIRED = 'routines.v1.fired';
-  var fired = {};
-
-  function readFired() {
-    try {
-      var raw = localStorage.getItem(STORE_FIRED);
-      var o = raw ? JSON.parse(raw) : {};
-      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
-    } catch (e) { return {}; }
-  }
-
-  function saveFired() {
-    try { localStorage.setItem(STORE_FIRED, JSON.stringify(fired)); } catch (e) { /* private mode */ }
-  }
-
-  function todayKey() {
-    var p = cairoParts(new Date());
-    return p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
-  }
-
-  function nowMinutes() {
-    var p = cairoParts(new Date());
-    return p.h * 60 + p.mi;
-  }
-
-  function hmMinutes(hm) {
-    var parts = String(hm).split(':');
-    var h = Number(parts[0]);
-    var m = Number(parts[1]);
-    if (isNaN(h) || isNaN(m)) return null;
-    return h * 60 + m;
-  }
-
-  // 'granted' | 'default' | 'denied' | 'unsupported'
-  // file:// and plain http are not places where a browser lets a page ask.
-  function notifState() {
-    if (typeof window.Notification === 'undefined') return 'unsupported';
-    if (location.protocol === 'file:' || !window.isSecureContext) return 'unsupported';
-    var p = window.Notification.permission;
-    if (p === 'granted') return 'granted';
-    if (p === 'denied') return 'denied';
-    return 'default';
-  }
-
-  var NOTIF_LABEL = {
-    default: 'فعّل الإشعارات',
-    granted: 'الإشعارات مفعّلة',
-    denied: 'الإشعارات ممنوعة',
-    unsupported: 'الإشعارات مش متاحة هنا'
-  };
-
-  function renderNotifState() {
-    var st = notifState();
-    var btn = document.getElementById('notifBtn');
-    var label = document.getElementById('notifLabel');
-    var hint = document.getElementById('notifHint');
-    if (!btn || !label) return;
-    btn.setAttribute('data-state', st);
-    btn.setAttribute('aria-pressed', st === 'granted' ? 'true' : 'false');
-    label.textContent = NOTIF_LABEL[st];
-    if (hint) {
-      hint.hidden = st !== 'denied';
-      hint.textContent = st === 'denied'
-        ? 'تفتحها من إعدادات الموقع في المتصفح (علامة القفل جنب العنوان).'
-        : '';
-    }
-  }
-
-  // In-page notice, used when the browser will not show a real notification
-  // (phones need a service worker for that, and this app is one plain file).
-  var toastEl = null;
-  var toastTimer = null;
-
-  function showToast(timeLabel, text) {
-    if (!toastEl) {
-      toastEl = document.createElement('div');
-      toastEl.className = 'toast';
-      toastEl.setAttribute('role', 'status');
-      toastEl.innerHTML = '<span class="toast-time"></span><span class="toast-txt"></span>';
-      document.body.appendChild(toastEl);
-    }
-    toastEl.querySelector('.toast-time').textContent = timeLabel;
-    toastEl.querySelector('.toast-txt').textContent = text;
-    toastEl.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 12000);
-  }
-
-  // The page registers sw.js next to it. When that worker is active, real
-  // tray notifications go through registration.showNotification(); where no
-  // worker can run (file://, plain http, older browsers) the page falls back
-  // to window.Notification, then to the in-page toast.
-  var swReady = null;
-  if ('serviceWorker' in navigator && window.isSecureContext) {
-    try {
-      swReady = navigator.serviceWorker.register('sw.js').then(function () {
-        return navigator.serviceWorker.ready;
-      }).catch(function () { return null; });
-    } catch (e) { swReady = null; }
-  }
-
-  function pushViaWorker(title, body) {
-    if (!swReady) return Promise.resolve(false);
-    return swReady.then(function (reg) {
-      if (!reg || typeof reg.showNotification !== 'function') return false;
-      return reg.showNotification(title, {
-        body: body,
-        tag: 'routines-' + Date.now(),
-        lang: 'ar',
-        dir: 'rtl',
-        data: { url: location.href }
-      }).then(function () { return true; }).catch(function () { return false; });
-    }).catch(function () { return false; });
-  }
-
-  function pushNotice(title, body, timeLabel) {
-    pushViaWorker(title, body).then(function (shown) {
-      if (shown) return;
-      var ok = false;
-      if (notifState() === 'granted') {
-        try {
-          var n = new window.Notification(title, { body: body, tag: 'routines-' + Date.now(), lang: 'ar', dir: 'rtl' });
-          n.onclick = function () { try { window.focus(); } catch (e) {} try { n.close(); } catch (e) {} };
-          ok = true;
-        } catch (e) { ok = false; }
-      }
-      if (!ok) showToast(timeLabel, title);
-    });
-  }
-
-  function checkDueTasks() {
-    if (notifState() !== 'granted') return;
-    var day = todayKey();
-    var now = nowMinutes();
-    var changed = false;
-    tasks.forEach(function (t) {
-      if (!t || t.done || !t.time) return;
-      var at = hmMinutes(t.time);
-      if (at === null || at > now) return;
-      var mark = fired[t.id];
-      if (mark && mark.d === day && mark.t === t.time) return;
-      pushNotice(t.text, 'خطة اليوم · ' + fmtHHMM(t.time), fmtHHMM(t.time));
-      fired[t.id] = { d: day, t: t.time };
-      changed = true;
-    });
-    if (changed) saveFired();
-  }
-
-  function pruneFired() {
-    var live = {};
-    tasks.forEach(function (t) { if (t && t.id) live[t.id] = true; });
-    var changed = false;
-    Object.keys(fired).forEach(function (id) {
-      if (!live[id]) { delete fired[id]; changed = true; }
-    });
-    if (changed) saveFired();
-  }
-
-  document.getElementById('notifBtn').addEventListener('click', function () {
-    var st = notifState();
-    if (st === 'unsupported') { renderNotifState(); return; }
-    if (st === 'denied') { renderNotifState(); return; }
-    if (st === 'granted') {
-      pushNotice('الإشعارات شغالة', 'أي مهمة وقتها ييجي هتوصلك هنا.', 'تجربة');
-      return;
-    }
-    var res = null;
-    try { res = window.Notification.requestPermission(); } catch (e) { res = null; }
-    if (res && typeof res.then === 'function') {
-      res.then(function () { renderNotifState(); checkDueTasks(); });
-    } else {
-      renderNotifState();
-    }
-  });
-
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { renderNotifState(); checkDueTasks(); }
-  });
-
-  // Boot
-  renderDates();
-  buildPrayers();
-  tasks = readTasks();
-  sortTasks();
-  renderTasks();
-  fired = readFired();
-  pruneFired();
-  renderNotifState();
-  checkDueTasks();
-  setInterval(checkDueTasks, 30 * 1000);
-  try {
-    var savedTemp = localStorage.getItem(STORE_TEMP);
-    if (savedTemp) { tempEl.value = savedTemp; renderOutfit(); }
-  } catch (e) { /* private mode */ }
-
-  setInterval(function () {
-    var p = cairoParts(new Date());
-    if (p.h === 0 && p.mi === 0) { renderDates(); buildPrayers(); }
-    tickCountdown();
-  }, 1000);
-
-  setInterval(function () {
-    renderDates();
-    buildPrayers();
-  }, 30 * 60 * 1000);
-
-  // keep the next-prayer highlight honest as the day moves on
-  setInterval(function () {
-    var now = new Date();
-    var first = prayerState.list[0];
-    if (first && first.date && first.date.getTime() > now.getTime()) buildPrayers();
-  }, 60 * 1000);
-})();
-</script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
