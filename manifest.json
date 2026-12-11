@@ -1,7 +1,7 @@
 {
-  "name": "Routines — يومك",
-  "short_name": "Routines",
-  "description": "خطة اليوم، مواقيت الصلاة، الجو، القبلة وهدومك — صفحة واحدة بالعربي، وتشتغل بدون إنترنت بعد أول فتح.",
+  "name": "يومي — خطة اليوم",
+  "short_name": "يومي",
+  "description": "خطة اليوم ومواقيت الصلاة والجو والقبلة وهدومك، صفحة واحدة بالعربي، وتشتغل بدون إنترنت بعد أول فتح.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -9,5 +9,25 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0a0e13",
-  "theme_color": "#0a0e13"
+  "theme_color": "#0a0e13",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
