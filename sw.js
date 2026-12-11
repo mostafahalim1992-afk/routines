@@ -3,7 +3,8 @@
    notification channel, so registration.showNotification() puts a reminder in
    the phone's tray instead of a banner inside the page. */
 var CACHE = 'routines-shell-v2';
-var SHELL = ['./', './index.html', './app.js', './styles.css', './manifest.json'];
+var SHELL = ['./', './index.html', './app.js', './styles.css', './manifest.json',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
