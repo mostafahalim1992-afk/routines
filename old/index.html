@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e13">
+<title>Routines — يومك</title>
+<link rel="icon" href="data:,">
+<meta property="og:title" content="Routines – Personal Daily Dashboard">
+<meta property="og:description" content="A small app I built for my own morning routine. Weather, prayer times for Egyptian cities, and an outfit picked from my own clothes, in Arabic. An early version, with more updates coming.">
+<meta property="og:image" content="https://mostafahalim1992-afk.github.io/routines/IMG-20261208-WA0026.jpg">
+<meta property="og:url" content="https://mostafahalim1992-afk.github.io/routines/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+
+  <header class="topbar">
+    <button class="city-btn" id="cityBtn" type="button" aria-haspopup="dialog" aria-controls="citySheet">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      <span id="cityName">القاهرة</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="today">
+      <p class="today-greg" id="dateGreg">…</p>
+      <p class="today-hijri" id="dateHijri"></p>
+    </div>
+  </header>
+
+  <p class="geo-note" id="geoNote" hidden></p>
+
+  <section class="card account-card" id="accountCard" hidden>
+    <div class="card-head">
+      <h2>الحساب</h2>
+      <span class="card-note" id="accountNote"></span>
+    </div>
+    <div class="account-body" id="accountBody"></div>
+  </section>
+
+  <section class="card" id="weatherCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الجو</h2>
+      <span class="card-note" id="weatherNote"></span>
+    </div>
+    <div id="weatherBody" class="weather-body is-loading">
+      <div class="skel skel-temp"></div>
+      <div class="skel skel-line"></div>
+    </div>
+  </section>
+
+  <section class="card outfit-card" id="outfitCard">
+    <span class="outfit-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 4 4.5 6.5 6 10l1.6-.8V20h8.8V9.2l1.6.8L19.5 6.5 15 4a3 3 0 0 1-6 0Z"/></svg>
+    </span>
+    <p id="outfitText">بنشوف الجو الأول…</p>
+  </section>
+
+  <section class="card prayers-card" id="prayersCard" aria-live="polite">
+    <div class="card-head">
+      <h2>الصلوات</h2>
+      <span class="card-note">الهيئة المصرية العامة للمساحة</span>
+    </div>
+    <div id="prayersBody" class="prayers-body is-loading">
+      <div class="skel skel-line"></div>
+      <div class="skel skel-grid"></div>
+    </div>
+  </section>
+
+  <section class="card qibla-card" id="qiblaCard">
+    <div class="card-head">
+      <h2>القبلة</h2>
+      <span class="card-note" id="qiblaNote"></span>
+    </div>
+    <div class="qibla-body">
+      <div class="qibla-compass" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="51" class="q-ring"/>
+          <path d="M60 9v7M60 104v7M9 60h7M104 60h7" class="q-tick"/>
+          <text x="60" y="24" class="q-n">N</text>
+          <g id="qiblaNeedle" transform="rotate(0 60 60)">
+            <path d="M60 24 68 62 60 56 52 62Z" class="q-needle"/>
+            <path d="M60 96 52 58 60 64 68 58Z" class="q-tail"/>
+          </g>
+          <circle cx="60" cy="60" r="3.2" class="q-pin"/>
+        </svg>
+      </div>
+      <div class="qibla-info">
+        <p class="qibla-deg" id="qiblaDeg">…</p>
+        <p class="qibla-sub" id="qiblaSub"></p>
+      </div>
+    </div>
+    <p class="qibla-hint" id="qiblaHint"></p>
+    <button class="add-btn" id="compassBtn" type="button">فعّل البوصلة</button>
+  </section>
+
+  <section class="card" id="wardrobeCard">
+    <div class="card-head">
+      <h2>هدومي</h2>
+      <span class="card-note" id="wardrobeCount"></span>
+    </div>
+    <ul class="wardrobe-list" id="wardrobeList"></ul>
+    <button class="add-btn" id="addCloth" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      ضيف قطعة
+    </button>
+  </section>
+
+  <section class="card" id="scheduleCard">
+    <div class="card-head">
+      <h2>جدول اليوم</h2>
+      <span class="badge">بيانات تجريبية</span>
+    </div>
+    <ul class="events" id="eventList"></ul>
+    <p class="card-foot">دي مواعيد مؤقتة للعرض بس. مكانها هييجي من الكالندر لما نوصّله.</p>
+  </section>
+
+  <footer class="foot">
+    <button class="ghost-btn" id="refreshBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+      تحديث
+    </button>
+    <span id="updatedAt"></span>
+  </footer>
+  <p class="sources">الطقس من Open-Meteo · المواقيت من Aladhan</p>
+</main>
+
+<div class="sheet" id="citySheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">اختار المدينة</h2>
+      <button class="icon-btn" id="sheetClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <input id="citySearch" class="search" type="search" inputmode="search" autocomplete="off"
+           placeholder="دوّر على مدينة…" aria-label="بحث عن مدينة">
+    <div class="city-list" id="cityList"></div>
+    <p class="sheet-hint" id="sheetHint"></p>
+  </div>
+</div>
+
+<div class="sheet" id="clothSheet" role="dialog" aria-modal="true" aria-labelledby="clothTitle" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="clothTitle">ضيف قطعة</h2>
+      <button class="icon-btn" id="clothClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="field">
+      <span class="field-label">اسم القطعة</span>
+      <input id="clothName" class="search" type="text" autocomplete="off" placeholder="مثال: تيشيرت قطن أبيض">
+    </label>
+    <label class="field">
+      <span class="field-label">النوع</span>
+      <select id="clothType" class="search select">
+        <option value="tshirt">تيشيرت</option>
+        <option value="shirt">قميص</option>
+        <option value="sweat">سويت شيرت</option>
+        <option value="hoodie">هودي</option>
+        <option value="jacket">جاكيت خفيف</option>
+        <option value="coat">بالطو / جاكيت تقيل</option>
+        <option value="pants">بنطلون</option>
+        <option value="jeans">جينز</option>
+        <option value="shorts">شورت</option>
+        <option value="trainer">تريننج</option>
+        <option value="shoes">كوتشي / جزمة</option>
+        <option value="scarf">سكارف / كوفية</option>
+        <option value="cap">كاب / طاقية</option>
+      </select>
+    </label>
+    <div class="field">
+      <span class="field-label">قد إيه دافي؟</span>
+      <div class="warm-picker" id="warmthPicker"></div>
+    </div>
+    <button class="toggle-btn" id="clothRain" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14h10a3.6 3.6 0 0 0 .2-7.2A5 5 0 0 0 7.3 8 3 3 0 0 0 7 14Z"/><path d="M9 17l-1 3.2M13 17l-1 3.2M17 17l-1 3.2"/></svg>
+      بتنفع في المطر
+    </button>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="clothSave" type="button">حفظ</button>
+      <button class="btn-ghost" id="clothCancel" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
