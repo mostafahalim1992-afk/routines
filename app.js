@@ -14,6 +14,8 @@
   var STORE_CITY = 'routines.city.v2';
   var STORE_WARDROBE = 'routines.wardrobe.v1';
   var STORE_MODE = 'routines.mode.v1'; // 'gps' = follow the device, 'manual' = a city he picked
+  var STORE_TASKS = 'routines.plan.v1';
+  var STORE_FIRED = 'routines.plan.fired.v1';
   var PRAYER_METHOD = 5; // 5 = Egyptian General Authority of Survey (Aladhan)
   var QIBLA_LAT = 21.4225; // the Kaaba
   var QIBLA_LON = 39.8262;
@@ -102,6 +104,7 @@
     hasPrayers: false,
     updatedAt: null,
     wardrobe: [],
+    tasks: [],
     geoResults: null,
     mode: 'gps',
     gps: 'idle',      // idle | asking | ok | denied | unsupported | timeout
@@ -555,16 +558,247 @@
       '<button class="retry" type="button" data-retry="prayers">جرّب تاني</button>';
   }
 
-  function renderSchedule() {
-    $('#eventList').innerHTML = DEMO_EVENTS.map(function (e) {
-      var time = fmtTime12(e.start) + (e.end ? ' – ' + fmtTime12(e.end) : '');
-      return '<li>' +
-        '<span class="ev-time">' + time + '</span>' +
-        '<span class="ev-title">' + e.title + '</span>' +
-        '<span class="ev-tag">' + e.tag + '</span>' +
+  // ---------------------------------------------------------------------------
+  // Day plan: tasks kept on this device, and a reminder when a task's time
+  // comes. The reminder goes through the service worker when one is running
+  // (that is what puts it in the phone's notification tray), then falls back to
+  // a plain page notification, then to the banner inside the page.
+  // ---------------------------------------------------------------------------
+  function taskId() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function planDayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+  function sortTasks() {
+    state.tasks.sort(function (a, b) {
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      return String(a.time).localeCompare(String(b.time));
+    });
+  }
+
+  function saveTasks() { store(STORE_TASKS, state.tasks); }
+
+  function renderPlan() {
+    var list = $('#eventList');
+    var empty = $('#planEmpty');
+    var count = $('#planCount');
+    if (!list) return;
+    var tasks = state.tasks || [];
+    if (!tasks.length) {
+      list.innerHTML = '';
+      if (empty) empty.hidden = false;
+      if (count) count.textContent = '';
+      return;
+    }
+    if (empty) empty.hidden = true;
+    var left = tasks.filter(function (t) { return !t.done; }).length;
+    if (count) count.textContent = left + ' من ' + tasks.length + ' لسه';
+    var now = cityNow(state.city.tz);
+    list.innerHTML = tasks.map(function (t) {
+      var at = hmToDate(t.time, now);
+      var due = !t.done && at.getTime() <= now.getTime();
+      return '<li class="plan-item' + (t.done ? ' is-done' : '') + (due ? ' is-due' : '') + '" data-id="' + t.id + '">' +
+        '<button class="plan-check" type="button" data-tick="' + t.id + '" aria-label="' +
+          (t.done ? '\u0634\u064a\u0644 \u0627\u0644\u0639\u0644\u0627\u0645\u0629' : '\u062a\u0645') + '" aria-pressed="' + (t.done ? 'true' : 'false') + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
+        '</button>' +
+        '<span class="ev-time">' + fmtTime12(t.time) + '</span>' +
+        '<span class="ev-title">' + escapeHtml(t.text) + '</span>' +
+        '<button class="plan-del" type="button" data-del="' + t.id + '" aria-label="\u0627\u0645\u0633\u062d">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+        '</button>' +
       '</li>';
     }).join('');
   }
+
+  if ($('#planForm')) {
+    $('#planForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var timeEl = $('#planTime');
+      var textEl = $('#planText');
+      var time = (timeEl.value || '').slice(0, 5);
+      var text = (textEl.value || '').trim();
+      if (!time || !text) return;
+      state.tasks.push({ id: taskId(), time: time, text: text, done: false });
+      sortTasks();
+      saveTasks();
+      renderPlan();
+      timeEl.value = '';
+      textEl.value = '';
+      if (textEl.focus) textEl.focus();
+    });
+  }
+
+  if ($('#eventList')) {
+    $('#eventList').addEventListener('click', function (e) {
+      var tick = e.target.closest('[data-tick]');
+      if (tick) {
+        var id = tick.getAttribute('data-tick');
+        state.tasks.forEach(function (t) { if (t.id === id) t.done = !t.done; });
+        sortTasks();
+        saveTasks();
+        renderPlan();
+        return;
+      }
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        var did = del.getAttribute('data-del');
+        state.tasks = state.tasks.filter(function (t) { return t.id !== did; });
+        saveTasks();
+        renderPlan();
+        pruneFired();
+      }
+    });
+  }
+
+  // Notifications -------------------------------------------------------------
+  var swReady = null;
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    try {
+      swReady = navigator.serviceWorker.register('sw.js').then(function () {
+        return navigator.serviceWorker.ready;
+      }).catch(function () { return null; });
+    } catch (e) { swReady = null; }
+  }
+
+  // 'granted' | 'default' | 'denied' | 'unsupported'
+  function notifState() {
+    if (typeof window.Notification === 'undefined') return 'unsupported';
+    if (location.protocol === 'file:' || !window.isSecureContext) return 'unsupported';
+    var p = window.Notification.permission;
+    if (p === 'granted') return 'granted';
+    if (p === 'denied') return 'denied';
+    return 'default';
+  }
+
+  var NOTIF_LABEL = {
+    default: '\u0641\u0639\u0651\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a',
+    granted: '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0641\u0639\u0651\u0644\u0629',
+    denied: '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0645\u0646\u0648\u0639\u0629',
+    unsupported: '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0647\u0646\u0627'
+  };
+
+  function renderNotifState() {
+    var st = notifState();
+    var btn = $('#notifBtn');
+    var label = $('#notifLabel');
+    var hint = $('#notifHint');
+    if (!btn || !label) return;
+    btn.setAttribute('data-state', st);
+    btn.setAttribute('aria-pressed', st === 'granted' ? 'true' : 'false');
+    label.textContent = NOTIF_LABEL[st];
+    if (hint) {
+      hint.hidden = st !== 'denied';
+      hint.textContent = st === 'denied'
+        ? '\u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0648\u0642\u0639 \u0641\u064a \u0627\u0644\u0645\u062a\u0635\u0641\u062d (\u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u0642\u0641\u0644 \u062c\u0646\u0628 \u0627\u0644\u0639\u0646\u0648\u0627\u0646).'
+        : '';
+    }
+  }
+
+  var toastEl = null;
+  var toastTimer = null;
+
+  function showToast(timeLabel, text) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'toast';
+      toastEl.setAttribute('role', 'status');
+      toastEl.innerHTML = '<span class="toast-time"></span><span class="toast-txt"></span>';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.querySelector('.toast-time').textContent = timeLabel;
+    toastEl.querySelector('.toast-txt').textContent = text;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 12000);
+  }
+
+  function pushViaWorker(title, body) {
+    if (!swReady) return Promise.resolve(false);
+    return swReady.then(function (reg) {
+      if (!reg || typeof reg.showNotification !== 'function') return false;
+      return reg.showNotification(title, {
+        body: body,
+        tag: 'routines-' + Date.now(),
+        lang: 'ar',
+        dir: 'rtl',
+        data: { url: location.href }
+      }).then(function () { return true; }).catch(function () { return false; });
+    }).catch(function () { return false; });
+  }
+
+  function pushNotice(title, body, timeLabel) {
+    pushViaWorker(title, body).then(function (shown) {
+      if (shown) return;
+      var ok = false;
+      if (notifState() === 'granted') {
+        try {
+          var n = new window.Notification(title, { body: body, tag: 'routines-' + Date.now(), lang: 'ar', dir: 'rtl' });
+          n.onclick = function () { try { window.focus(); } catch (e) {} try { n.close(); } catch (e) {} };
+          ok = true;
+        } catch (e) { ok = false; }
+      }
+      if (!ok) showToast(timeLabel, title);
+    });
+  }
+
+  function readFired() {
+    var o = read(STORE_FIRED);
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }
+
+  function saveFired(o) { store(STORE_FIRED, o); }
+
+  function pruneFired() {
+    var fired = readFired();
+    var live = {};
+    (state.tasks || []).forEach(function (t) { if (t && t.id) live[t.id] = true; });
+    var changed = false;
+    Object.keys(fired).forEach(function (id) {
+      if (!live[id]) { delete fired[id]; changed = true; }
+    });
+    if (changed) saveFired(fired);
+  }
+
+  function checkDueTasks() {
+    if (notifState() !== 'granted') return;
+    var now = cityNow(state.city.tz);
+    var day = planDayKey(now);
+    var fired = readFired();
+    var changed = false;
+    (state.tasks || []).forEach(function (t) {
+      if (!t || t.done || !t.time) return;
+      var at = hmToDate(t.time, now);
+      if (at.getTime() > now.getTime()) return;
+      var mark = fired[t.id];
+      if (mark && mark.d === day && mark.t === t.time) return;
+      pushNotice(t.text, '\u062e\u0637\u0629 \u0627\u0644\u064a\u0648\u0645 \u00b7 ' + fmtTime12(t.time), fmtTime12(t.time));
+      fired[t.id] = { d: day, t: t.time };
+      changed = true;
+    });
+    if (changed) saveFired(fired);
+  }
+
+  if ($('#notifBtn')) {
+    $('#notifBtn').addEventListener('click', function () {
+      var st = notifState();
+      if (st === 'unsupported' || st === 'denied') { renderNotifState(); return; }
+      if (st === 'granted') {
+        pushNotice('\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0634\u063a\u0627\u0644\u0629', '\u0623\u064a \u0645\u0647\u0645\u0629 \u0648\u0642\u062a\u0647\u0627 \u064a\u064a\u062c\u064a \u0647\u062a\u0648\u0635\u0644\u0643 \u0647\u0646\u0627.', '\u062a\u062c\u0631\u0628\u0629');
+        return;
+      }
+      var res = null;
+      try { res = window.Notification.requestPermission(); } catch (e) { res = null; }
+      if (res && typeof res.then === 'function') {
+        res.then(function () { renderNotifState(); checkDueTasks(); });
+      } else {
+        renderNotifState();
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { renderNotifState(); checkDueTasks(); }
+  });
 
   function renderUpdated() {
     var el = $('#updatedAt');
@@ -631,7 +865,7 @@
     state.day = dayKey(today);
     $('#cityName').textContent = city.name;
     renderDates();
-    renderSchedule();
+    renderPlan();
     setLoading();
     $('#updatedAt').textContent = 'بيتحدّث…';
 
@@ -1404,7 +1638,18 @@
     state.wardrobe = savedWardrobe.filter(function (it) { return it && it.name && it.type; });
   }
 
+  var savedTasks = read(STORE_TASKS);
+  if (Array.isArray(savedTasks)) {
+    state.tasks = savedTasks.filter(function (t) { return t && t.id && t.time && t.text; });
+    sortTasks();
+  }
+
   renderWardrobe();
+  renderPlan();
+  pruneFired();
+  renderNotifState();
+  checkDueTasks();
+  setInterval(checkDueTasks, 30 * 1000);
   renderQibla();
   probeCompass();
   initAccount();
