@@ -1,15 +1,15 @@
 /* Routines service worker.
-   Its job is small: keep the app installable and give the page a real
-   notification channel, so registration.showNotification() puts a message in
-   the phone's notification tray instead of an in-page banner. */
-var CACHE = 'routines-v1';
-var SHELL = ['./', './index.html', './manifest.json'];
+   Two small jobs: keep the page working with no connection, and give it a real
+   notification channel, so registration.showNotification() puts a reminder in
+   the phone's tray instead of a banner inside the page. */
+var CACHE = 'routines-shell-v2';
+var SHELL = ['./', './index.html', './app.js', './styles.css', './manifest.json'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return c.addAll(SHELL);
-  }).catch(function () { /* first load offline: nothing to precache */ }));
+  }).catch(function () { /* nothing to precache yet */ }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -20,25 +20,22 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// Network first for the page itself so a new version shows up; cache keeps it
-// working with no connection.
+// Only our own files go through the cache. Weather, prayer times and Firebase
+// talk to their own servers and are left alone.
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
-      return res;
-    }).catch(function () {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(fetch(req).then(function (res) {
+    var copy = res.clone();
+    caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+    return res;
+  }).catch(function () {
+    return caches.match(req).then(function (hit) {
+      if (hit) return hit;
       return caches.match('./index.html');
-    }));
-    return;
-  }
-  e.respondWith(caches.match(e.request).then(function (hit) {
-    return hit || fetch(e.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
-      return res;
     });
   }));
 });
@@ -47,7 +44,7 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.type !== 'notify') return;
-  e.waitUntil(self.registration.showNotification(d.title || 'يومي', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Routines', {
     body: d.body || '',
     tag: d.tag || 'routines',
     lang: 'ar',
